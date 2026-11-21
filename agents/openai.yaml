@@ -1,0 +1,4 @@
+interface:
+  display_name: "DSH 插件开发"
+  short_description: "Develop and review standard DeepSeek Harness plugins"
+  default_prompt: "使用 $dsh-plugin-development 按目标版本开发、验证并打包一个标准 dsh 插件。"
