@@ -97,11 +97,11 @@ python scripts/sync_rc.py inspect-npm --version <ver> --json
 ### 3.2 `engines.dsh` 范围与 dist-tag 规则
 
 - **`^X.Y.Z-rc.N` vs 精确固定。** 遵循上游 `dsh-doc/references/dsh-version.md`：
-  - 默认采用带预发布后缀的插入符范围 `^X.Y.Z-rc.N`（例如 `^0.3.0-rc.1`），它接受 `0.3.0-rc.1`、后续同系列 `0.3.0-rc.N` 及 `0.3.x`，同时拒绝 `0.4.0`；注意 `^0.3.0` 会**拒绝** `0.3.0-rc.1`。
+  - 默认采用带预发布后缀的插入符范围 `^X.Y.Z-rc.N`（例如 `^0.3.0-rc.2`），它接受 `0.3.0-rc.2`、后续同系列 `0.3.0-rc.N` 及 `0.3.x`，同时拒绝 `0.4.0`；注意 `^0.3.0` 会**拒绝** `0.3.0-rc.2`。
   - 仅在需要把示例或产物严格锁死到单一 RC 构建时，才向 `inspect-npm` 传入 `--exact-dsh`（写入 `X.Y.Z-rc.N`）。
   - 声明 `engines.dsh` 后由其单独决定兼容性，不再回退检查 `peerDependencies` 中的 DSH 包范围；禁止空值、`*`、`latest` 或 `workspace:`。
-- **`@deepseek-ai/dsh-tools` `next` 标签陷阱。** `@deepseek-ai/dsh-tools` 的 npm `latest` 标签可能长期滞后于 `next`（例如 `latest` 停留在 `0.0.1-rc.1`，而 `next` 为 `0.3.0-rc.1`）。绝不能无版本号安装或依据 `@deepseek-ai/dsh` 的 `latest` 推断；始终核实目标版本已发布并显式写入精确版本。
-- **Cordis / Schemastery / Node / TypeScript。** `@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 的 `next` 可能停留在早于 `latest` 的旧 alpha，应以 `@deepseek-ai/dsh@<ver>` 的依赖范围解析结果为准；同步核对 `engines.node`（例如 `0.3.0-rc.1` 为 `^24.22.3 || >=26.13.1`）与上游根 `package.json` 的 `typescript` 版本。
+- **`@deepseek-ai/dsh-tools` `next` 标签陷阱。** `@deepseek-ai/dsh-tools` 的 npm `latest` 标签可能长期滞后于 `next`（例如 `latest` 停留在 `0.0.1-rc.1`，而 `next` 为 `0.3.0-rc.2`）。绝不能无版本号安装或依据 `@deepseek-ai/dsh` 的 `latest` 推断；始终核实目标版本已发布并显式写入精确版本。
+- **Cordis / Schemastery / Node / TypeScript。** `@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 的 `next` 可能停留在早于 `latest` 的旧 alpha，应以 `@deepseek-ai/dsh@<ver>` 的依赖范围解析结果为准；同步核对 `engines.node`（例如 `0.3.0-rc.2` 为 `^24.22.3 || >=26.13.1`）与上游根 `package.json` 的 `typescript` 版本。
 
 ### 3.3 预览并原子更新锚点文件
 
@@ -165,7 +165,7 @@ DSH_SOURCE_ROOT="<dsh-repo>" node --test tests/source_contracts.test.mjs
 $env:DSH_SOURCE_ROOT = "<dsh-repo>"; node --test tests/source_contracts.test.mjs
 ```
 
-要求 Node 版本满足目标 `baseline.json` 的 `nodeRange`（例如当前 `0.3.0-rc.1` 为 `^24.22.3 || >=26.13.1`）。确认输出中所有契约用例实际运行通过，而不是因 `DSH_SOURCE_ROOT` 未设置被跳过（SKIP）。
+要求 Node 版本满足目标 `baseline.json` 的 `nodeRange`（例如当前 `0.3.0-rc.2` 为 `^24.22.3 || >=26.13.1`）。确认输出中所有契约用例实际运行通过，而不是因 `DSH_SOURCE_ROOT` 未设置被跳过（SKIP）。
 
 ### Tier 3：端到端脚手架、真实 npm 构建/打包、静态审计与隔离 profile 验证
 

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       target_tag:
-        description: 'Optional target RC tag (e.g. dsh-v0.3.0-rc.2) to highlight in the summary'
+        description: 'Optional target RC tag (e.g. dsh-v0.3.0-rc.3) to highlight in the summary'
         required: false
         default: ''
         type: string

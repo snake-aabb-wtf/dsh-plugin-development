@@ -2,7 +2,7 @@
 
 按需读取：需要把单元测试或静态审计提升为真实 CLI/profile 证据时使用。
 本文给出可复用的验证路线，不代表使用者已经执行或通过其中任何检查。
-本文以发行版 `0.3.0-rc.1`（`bb6cdc38`）为基线。使用源码 checkout 时，同时记录 commit 并核对其 HMR 行为。
+本文以发行版 `0.3.0-rc.2`（`3c8592f5`）为基线。使用源码 checkout 时，同时记录 commit 并核对其 HMR 行为。
 最小工具 profile 适合验证注册和资源生命周期；生产 profile 仍按实际依赖组合。
 
 ## 固定运行边界
@@ -20,7 +20,7 @@
 它可能省略目标能力需要的可选包或原生构建；是否可用必须由实际启动证明，不能提前宣布通过。
 保留锁文件和安装日志，先检查安装脚本；不要为验证而全局放开第三方脚本。
 
-来源：[独立 CLI 的包操作](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/apps/cli/src/plugin.ts#L71-L108)、[Desktop 的 pnpm 入口](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/apps/desktop-host/src/cli.ts#L21-L34)。
+来源：[独立 CLI 的包操作](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/apps/cli/src/plugin.ts#L71-L108)、[Desktop 的 pnpm 入口](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/apps/desktop-host/src/cli.ts#L21-L34)。
 
 ## 用公开 API 创建空 Profile
 
@@ -48,11 +48,11 @@ node <cli> --profile plugin-integration --patch <harness.patch.yml> --dump-confi
 
 检查 add 的退出码、profile 依赖及有序 `dsh.profile.bundles`，再检查 dump 中实际出现的 row。
 dump 只证明配置组合，不证明插件 ACTIVE、工具可调用或资源可释放。
-源码：[profile 初始化](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/boot/app-boot/src/profile.ts#L227)。
+源码：[profile 初始化](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/boot/app-boot/src/profile.ts#L228)。
 
 ## 最小真实服务组合与观察器
 
-在 `0.3.0-rc.1` 中，依赖链为 `ToolsService`（`inject = ['systemPrompt']`）→ `SystemPrompt`（`inject = ['sessionProjections']`）→ `SessionProjectionRegistry`（`inject = ['sessionData']`）。对仅依赖工具服务的插件，可在独立 harness patch 中插入以下 provider：
+在 `0.3.0-rc.2` 中，依赖链为 `ToolsService`（`inject = ['systemPrompt']`）→ `SystemPrompt`（`inject = ['sessionProjections']`）→ `SessionProjectionRegistry`（`inject = ['sessionData']`）。对仅依赖工具服务的插件，可在独立 harness patch 中插入以下 provider：
 
 | 模块 | 验证中的职责 |
 | --- | --- |
@@ -69,7 +69,7 @@ dump 只证明配置组合，不证明插件 ACTIVE、工具可调用或资源�
 观察器与这些 provider 放在将被删除的业务 bundle 之外，否则删除后会同时失去观察能力。
 不要用假的 `tools.register`、自行调用工具体或手动 `fiber.restart()` 代替本节集成证据。
 观察器属于测试设施，生产插件不必增加同样的 stdio 协议、诊断服务或生命周期事件。
-真实依赖注入链见 [tools/index.ts](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/src/index.ts#L113-L114)、[system-prompt/index.ts](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/system-prompt/src/index.ts#L493)、[session-projection/index.ts](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/session/session-projection/src/index.ts#L315-L316) 与 [session-data-persisted](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/session/session-data-persisted/README.md)。
+真实依赖注入链见 [tools/index.ts](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tools/src/index.ts#L113-L114)、[system-prompt/index.ts](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/system-prompt/src/index.ts#L493)、[session-projection/index.ts](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/session/session-projection/src/index.ts#L315-L316) 与 [session-data-persisted](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/session/session-data-persisted/README.md)。
 
 ## 等待应用就绪后执行真实批量调用
 
@@ -108,14 +108,14 @@ const batch = await ctx.tools.execute({
 断言对应 result 的 `isError`、规范 `value` 和渲染 `content`，不只匹配 stdout 文本。
 继续用缺失必填字段、错误类型验证 `INVALID_ARGS`；移除工具后验证 `UNKNOWN_TOOL`。
 这些直接调用不需要向 LLM 发请求，但也不证明 agent、PTC、策略扩展或 UI 流程已通过。
-来源：[readiness 与根树退出](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/apps/cli/src/profile-boot.ts#L345-L358)、[ToolRegistry 与批量执行契约](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/src/registry.ts)。
+来源：[readiness 与根树退出](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/apps/cli/src/profile-boot.ts#L345-L358)、[ToolRegistry 与批量执行契约](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tools/src/registry.ts)。
 
 ## 真实文件 HMR 的准备与断言
 
 先确认当前 Node 能提供目标 Loader 所需的 internals；HMR 在不可用时会启动失败。
 Loader 可通过原生 addon 访问内部模块，也支持显式 `node --expose-internals <cli> ...` 的路径。
 若精简安装使 addon 不可用，可按目标 Node/包版本尝试该标志并实际启动；不要据此保证所有环境兼容。
-来源：[内部 Loader 探测](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/vendor/loader/src/internal.ts#L108-L117)、[HMR 初始化](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/boot/hmr/src/index.ts#L307-L315)。
+来源：[内部 Loader 探测](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/vendor/loader/src/internal.ts#L108-L117)、[HMR 初始化](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/boot/hmr/src/index.ts#L307-L315)。
 
 配置 `hmr.base` 和 `hmr.root` 指向**实际加载文件**所在目录，并确认未被 `ignored` 排除。
 若包入口为 `lib/index.js`，监听 `lib/` 并编辑其中的 JS 或其静态导入依赖；只改 `src/*.ts` 不会自动编译。
@@ -125,9 +125,9 @@ Loader 可通过原生 addon 访问内部模块，也支持显式 `node --expose
 HMR 在包配置失效时保留已求值（evaluated）模块，但在重组重试失败导入时会驱逐既未在求值中又未求值完成（unevaluated，如链接或求值失败留下的）模块，并在卸载或取消选择 bundle 后驱逐已丢弃映射目录下的模块；因此修正文件或补装依赖后无需重启即可在下次重组生效。
 
 `root: []` 保留显式配置监听，不会启用模块目录监听。
-在 `0.3.0-rc.1` 中，`ProfileContext.overlayPaths` 已正式合入发行版，启用 HMR 时会同时监听 profile `cordis.patch.yml`、`$DSH_HOME/cordis.patch.yml` 以及命令行传入的各个 `--patch` 文件（早期 0.2.x 发行版如 `0.2.2-rc.5` 不监听 `--patch`，编辑 overlay 需重启）。等 `appReady` 后，直接编辑上述任一 patch 或 overlay 文件，等待 `app-boot/config-reload`，即可在同一进程中再次调用工具并断言新配置已生效。[HMR 配置监听实现](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/boot/hmr/src/index.ts#L384-L415)
+在 `0.3.0-rc.2` 中，`ProfileContext.overlayPaths` 已正式合入发行版，启用 HMR 时会同时监听 profile `cordis.patch.yml`、`$DSH_HOME/cordis.patch.yml` 以及命令行传入的各个 `--patch` 文件（早期 0.2.x 发行版如 `0.2.2-rc.5` 不监听 `--patch`，编辑 overlay 需重启）。等 `appReady` 后，直接编辑上述任一 patch 或 overlay 文件，等待 `app-boot/config-reload`，即可在同一进程中再次调用工具并断言新配置已生效。[HMR 配置监听实现](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/boot/hmr/src/index.ts#L384-L415)
 
-也可以通过调整 profile manifest 中的有序 `dsh.profile.bundles` 列表触发重组。仅修改普通依赖字段时，不会触发配置重载。[HMR 行为说明](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/boot/hmr/README.md)
+也可以通过调整 profile manifest 中的有序 `dsh.profile.bundles` 列表触发重组。仅修改普通依赖字段时，不会触发配置重载。[HMR 行为说明](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/boot/hmr/README.md)
 
 对一次真实 JS 编辑，保存修改前后的内容并使用有限超时等待以下可观察结果：
 
@@ -155,7 +155,7 @@ node <cli> plugin --profile plugin-integration remove <bundle-package-name>
 最后由观察器取得并校验 `ctx.get('appExit')`，调用 `exit(0)` 请求 launcher 正常退出，并从父进程确认退出码。
 该路径请求先释放根 Context 树，但 launcher 在超时或 disposer 拒绝后也可能强制以请求的码退出，因此退出码 0 本身不是清理成功证据。测试观察器可记录 disposer 完成，并在明确请求退出后通过 Node 的一次性 `beforeExit` 事件记录自然静止；`process.exit()` 不会触发该事件。结合这些标记与退出耗时验证，不能用直接 process.exit 或强杀成功代替清理。
 给退出设有限超时；若只能强杀，保留日志并将正常退出检查记为失败或未完成。
-来源：[有界退出控制器](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/apps/cli/src/process-shutdown.ts#L52-L64)。
+来源：[有界退出控制器](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/apps/cli/src/process-shutdown.ts#L52-L64)。
 
 ## 有边界的验收记录
 

@@ -1,7 +1,7 @@
 # 工具开发：Schema、规范返回值与执行契约
 
 本页用于实现模型能调用的 Host 工具。先明确目标 Harness 版本，再复制接口。
-本页于 2026-12-14 核对 DSH `0.3.0-rc.1` 的发布提交 `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87`。
+本页于 2026-12-14 核对 DSH `0.3.0-rc.2` 的发布提交 `3c8592f5417a5cb74e52832ac656260f3a3b58ee`。
 目标项目的已安装声明、锁文件和同版本源码优先于网站的生成文档。
 
 ## 1. 一个可运行的工具插件
@@ -41,7 +41,7 @@ export function apply(ctx: Context) {
 不要注册后修改 definition、schema 或替换回调；热替换应先撤销旧贡献再注册新对象。
 闭包内业务状态仍由插件管理，不能借共享 definition 对象跨调用改接口。
 
-来源：[入门教程](https://deepseek-harness.github.io/deepseek-harness/en/develop/basic/tool)、[注册实现](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/src/index.ts)。
+来源：[入门教程](https://deepseek-harness.github.io/deepseek-harness/en/develop/basic/tool)、[注册实现](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tools/src/index.ts)。
 
 ## 2. 输入 DSL 与业务校验分工
 
@@ -76,7 +76,7 @@ parameters: {
 类型推导在 16 层容器后扩宽为 `JsonValue`；运行时仍验证全部层级。
 开放的参数根不代表模型传来的额外键可信；涉及权限的字段仍须在执行处验证。
 
-来源：[DSL 定义和编译](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/src/schema.ts)、[Schema 契约测试](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/tests/schema.spec.ts)。
+来源：[DSL 定义和编译](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tools/src/schema.ts)、[Schema 契约测试](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tools/tests/schema.spec.ts)。
 
 ## 3. 先设计 canonical value，再设计模型文本
 
@@ -114,12 +114,12 @@ canonical value 只在本次执行中存在；Session 保存模型内容、错�
 `output.render` 面向模型；`output.presentationMeta` 为可重放的 UI 提供有界 JSON 事实。
 模型文本脱敏不会自动删除程序调用者能拿到的 value；保密策略必须阻断或替换 value。
 
-来源：[输出契约](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/src/contracts.ts)、[输出与策略回归测试](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/tests/tools.spec.ts)。
+来源：[输出契约](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tools/src/contracts.ts)、[输出与策略回归测试](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tools/tests/tools.spec.ts)。
 
 ## 4. exec、执行宿主、取消与并行
 
 将 `args` 当只读输入；`callId`、`rootCallId`、`name`、`agent`、`token`、`parent`、`definition`、`host` 构成执行身份与上下文。
-在 `0.3.0-rc.1` 中，`exec.parent` 不再是裸 `ToolExecutionToken`，而是 `ToolCallParent`（`{ token, host }`）：
+在 `0.3.0-rc.2` 中，`exec.parent` 不再是裸 `ToolExecutionToken`，而是 `ToolCallParent`（`{ token, host }`）：
 需要读取外层不透明 token 时用 `exec.parent?.token`（而非直接把 `exec.parent` 当 token 比较或作 Map 键）；构造嵌套程序调用时传 `parent: { token: exec.token, host: exec.host }`。
 `ToolExecution` 还携带 `definition`（准备阶段解析出的本次执行定义，供策略直接读取）与 `host`（`ToolHostTarget | undefined`，非本地执行宿主目标，省略/未定义表示本地宿主）。
 
@@ -128,7 +128,7 @@ canonical value 只在本次执行中存在；Session 保存模型内容、错�
 - `host?: 'bound' | 'explicit' | 'independent'`：声明工具与执行宿主机器的关系。**省略时仅支持本地宿主**，调用指向远程执行宿主时会在策略之前以 `HOST_UNSUPPORTED`（`HostUnsupportedError`）失败且绝不静默回退本地；`'bound'` 表示在目标宿主运行并从 `exec.host` 读取目标；`'explicit'` 表示工具在自有参数里接收宿主；`'independent'` 表示不依赖目标机器（如规划、提问或 Web 工具），`'explicit'` 与 `'independent'` 均不绑定 `exec.host`。
 - `guidance?: ToolGuidance`：可随工具注册的字面系统提示段，仅在查看作用域解析到该定义时渲染；**不建议新工具使用**，新工具应把模型需要的信息直接写进 `description` 与参数描述中。
 
-独立调用时 `exec.agent` 可能为空。需要 Agent 或已打开的 turn 才能运行的工具，在缺少该上下文时可抛出 `@deepseek-ai/dsh-tools` 导出的 `ToolContextUnavailableError`，调用方可据 `TOOL_CONTEXT_UNAVAILABLE` 分类。[错误类型](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/src/contracts.ts#L422-L431)
+独立调用时 `exec.agent` 可能为空。需要 Agent 或已打开的 turn 才能运行的工具，在缺少该上下文时可抛出 `@deepseek-ai/dsh-tools` 导出的 `ToolContextUnavailableError`，调用方可据 `TOOL_CONTEXT_UNAVAILABLE` 分类。[错误类型](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tools/src/contracts.ts#L422-L431)
 `exec.signal` 是必须遵守的操作性字段；传给支持取消的 I/O，并在清理完成后才 settle。
 
 ```ts
@@ -146,11 +146,11 @@ async execute(args, exec) {
 只有确认共享状态与 I/O 可安全重叠时，才添加纯同步 `isConcurrencySafe(args) => true`。
 省略、异常、无效参数或非 `true` 返回均按独占处理；独占调用形成顺序屏障。
 
-来源：[执行类型与宿主模式](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/src/contracts.ts)、[Native 根注册表限制](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tool-registry-native/README.md)、[执行宿主测试](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/tests/hosts.spec.ts)。
+来源：[执行类型与宿主模式](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tools/src/contracts.ts)、[Native 根注册表限制](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tool-registry-native/README.md)、[执行宿主测试](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tools/tests/hosts.spec.ts)。
 
 ## 5. 可组合根 ToolRegistry 与批量执行
 
-在 `0.3.0-rc.1` 中，原有的工具执行器包已重构为可组合的根 `ToolRegistry` 插件：
+在 `0.3.0-rc.2` 中，原有的工具执行器包已重构为可组合的根 `ToolRegistry` 插件：
 `@deepseek-ai/dsh-tool-registry-native`（插件名 `native-tool-registry`，Loader row `tool-registry-native`）与
 `@deepseek-ai/dsh-tool-registry-ptc`（插件名 `ptc-tool-registry`，Loader row `tool-registry-ptc`）。
 
@@ -180,11 +180,11 @@ const outcome = batch.results[0]?.result
 程序调用没有 `log` 时不生成根 `tool/call` / `tool/result` 事件；传 `agent` 仍提供工具作用域与执行上下文。
 普通工具插件无需自定义根注册表；如需自定义根，可构造 `NativeToolRegistry`（来自 `@deepseek-ai/dsh-tools/pipeline`）或 `PtcToolRegistry` 后调用 `ctx.tools.setRoot()`。
 
-来源：[ToolRegistry 与批次接口](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/src/registry.ts)、[注册表组合测试](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/tests/registry-composition.spec.ts)、[移除配置与管道测试](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/tests/tools.spec.ts)。
+来源：[ToolRegistry 与批次接口](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tools/src/registry.ts)、[注册表组合测试](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tools/tests/registry-composition.spec.ts)、[移除配置与管道测试](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tools/tests/tools.spec.ts)。
 
 ## 6. 按 Agent 动态提供工具与模型步快照
 
-`0.3.0-rc.1` 已移除旧版步进条件注册 API：`register(tool, { when })`、`resolve()`、`ResolvedToolSet`、`ToolActivationContext`、`ToolActivationError` 均已删除，不再产生 `TOOL_ACTIVATION_FAILED`。
+`0.3.0-rc.2` 已移除旧版步进条件注册 API：`register(tool, { when })`、`resolve()`、`ResolvedToolSet`、`ToolActivationContext`、`ToolActivationError` 均已删除，不再产生 `TOOL_ACTIVATION_FAILED`。
 
 替代方案是由 provider 维护一个 `AgentToolRegistry`（值导出自 `@deepseek-ai/dsh-tools/pipeline`，类型也可从 `@deepseek-ai/dsh-tools` 导入），通过 `ctx.tools.include(registry)` 纳入作用域，并在状态变化时调用 `registry.set(agent, names)` 替换单个 Agent 可见的工具名集合：
 
@@ -197,7 +197,7 @@ const outcome = batch.results[0]?.result
 
 对于自定义步进驱动，用 `ToolStep.capture(ctx.tools, agent)`（来自 `@deepseek-ai/dsh-tools/pipeline`）在模型步开始前捕获该步声明的入口，把同一个 `toolStep` 复用到系统提示拼装与 `ctx.tools.execute({ ..., toolStep })`。模型响应期间新增或替换的定义在下一步生效；已声明但在执行前被撤销或收回的工具对未开始调用以 `UNKNOWN_TOOL` 失败。
 
-来源：[按 Agent 提供工具说明](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/README.md#per-agent-tools)、[AgentToolRegistry 源码](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/src/agent-tools.ts)、[ToolStep 源码](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/src/step.ts)。
+来源：[按 Agent 提供工具说明](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tools/README.md#per-agent-tools)、[AgentToolRegistry 源码](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tools/src/agent-tools.ts)、[ToolStep 源码](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/tools/src/step.ts)。
 
 ## 7. 最小验证清单
 
@@ -208,4 +208,4 @@ const outcome = batch.results[0]?.result
 - 在目标 profile 内真实调用一次；涉及 Web 或重放时继续按高级页验证。
 - 按目标仓库测试政策选择测试层级，不把上游 CI 的全部命令硬套到外部插件。
 
-来源：[上游测试政策](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/docs/testing.md)。
+来源：[上游测试政策](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/docs/testing.md)。

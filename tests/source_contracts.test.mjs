@@ -345,6 +345,7 @@ if (!sourceRoot) {
       ...profileReaders, join: path.join, basename: path.basename,
       existsSync: fs.existsSync, PROFILE_PATCH_FILENAME: 'cordis.patch.yml',
       dropRetiredBundles: (_dir, manifest) => manifest,
+      migrateCuaBundle: (_dir, manifest) => manifest,
       readProfileVersionExemptions: () => ({}),
       resolveBundleDir: () => packageDir,
       assertBundlePlatform: () => {}, evaluatePluginCompatibility: () => undefined,
@@ -397,7 +398,8 @@ if (!sourceRoot) {
       satisfies(version, range, opts) {
         assert.equal(opts?.includePrerelease, true)
         if (range === version) return true
-        if (range === '^0.3.0-rc.1') return version === '0.3.0-rc.1' || version === '0.3.0'
+        if (range === '^0.3.0-rc.2') return version === '0.3.0-rc.2' || version === '0.3.0'
+        if (range === '^0.3.0-rc.1') return version === '0.3.0-rc.1' || version === '0.3.0-rc.2' || version === '0.3.0'
         if (range === '^0.2.2-rc.5') return version === '0.2.2-rc.5'
         return false
       },
@@ -405,29 +407,29 @@ if (!sourceRoot) {
     const { evaluatePluginCompatibility } = functions(
       boot + 'plugin-compatibility.ts',
       ['objectOf', 'runtimeVersionOf', 'identityField', 'satisfies', 'unmetRequirements', 'evaluatePluginCompatibility'],
-      { semver, getDshRuntimeVersion: () => '0.3.0-rc.1' },
+      { semver, getDshRuntimeVersion: () => '0.3.0-rc.2' },
     )
 
     // Own engines.dsh decides alone even if a @deepseek-ai/dsh-* peer mismatches.
     assert.equal(evaluatePluginCompatibility({
       name: 'demo', version: '1.0.0',
-      engines: { dsh: '^0.3.0-rc.1' },
+      engines: { dsh: '^0.3.0-rc.2' },
       peerDependencies: { '@deepseek-ai/dsh-tools': '^0.2.2-rc.5' },
-    }, {}, '0.3.0-rc.1'), undefined)
+    }, {}, '0.3.0-rc.2'), undefined)
 
     // workspace:^ is accepted for @deepseek-ai/dsh-* peers when engines.dsh is absent.
     assert.equal(evaluatePluginCompatibility({
       name: 'demo', version: '1.0.0',
       peerDependencies: { '@deepseek-ai/dsh-tools': 'workspace:^' },
-    }, {}, '0.3.0-rc.1'), undefined)
+    }, {}, '0.3.0-rc.2'), undefined)
 
     // workspace:^ in engines.dsh is always rejected as unmet.
     const workspaceEngine = evaluatePluginCompatibility({
       name: 'demo', version: '1.0.0',
       engines: { dsh: 'workspace:^' },
-    }, {}, '0.3.0-rc.1')
+    }, {}, '0.3.0-rc.2')
     assert.deepEqual(workspaceEngine, {
-      name: 'demo', version: '1.0.0', runtimeVersion: '0.3.0-rc.1',
+      name: 'demo', version: '1.0.0', runtimeVersion: '0.3.0-rc.2',
       requirements: { 'engines.dsh': 'workspace:^' }, exempted: false,
     })
 
@@ -435,14 +437,14 @@ if (!sourceRoot) {
     const exempted = evaluatePluginCompatibility({
       name: 'demo', version: '1.0.0',
       engines: { dsh: '^0.2.2-rc.5' },
-    }, { 'demo@1.0.0': ['0.3.0-rc.1'] }, '0.3.0-rc.1')
+    }, { 'demo@1.0.0': ['0.3.0-rc.2'] }, '0.3.0-rc.2')
     assert.deepEqual(exempted, {
-      name: 'demo', version: '1.0.0', runtimeVersion: '0.3.0-rc.1',
+      name: 'demo', version: '1.0.0', runtimeVersion: '0.3.0-rc.2',
       requirements: { 'engines.dsh': '^0.2.2-rc.5' }, exempted: true,
     })
   })
 
-  test('upstream 0.3.0-rc.1 core service inject graph and composable tool registries', () => {
+  test('upstream 0.3.0-rc.2 core service inject graph and composable tool registries', () => {
     const toolsSource = source('packages/core/tools/src/index.ts')
     assert.match(toolsSource, /export class ToolsService extends Service implements ToolRegistry/)
     assert.match(toolsSource, /static inject = \['systemPrompt'\]/)
@@ -460,7 +462,7 @@ if (!sourceRoot) {
     assert.equal(
       fs.existsSync(path.join(sourceRoot, 'packages/core/tool-executor-native')),
       false,
-      'legacy tool-executor-native package must be absent in 0.3.0-rc.1',
+      'legacy tool-executor-native package must be absent in 0.3.0-rc.2',
     )
 
     const systemPromptPath = path.join(sourceRoot, 'packages/core/system-prompt/src/index.ts')

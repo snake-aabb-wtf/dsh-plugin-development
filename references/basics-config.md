@@ -75,17 +75,17 @@ overlay 示意：
 
 这个转换只作用于 insert 的插件名及其嵌套 group 子项；非 insert patch 上的 `name` 是字面断言，不能按文件路径改写。普通包名也保留给模块解析器。`scaffold.py` 仍自动生成使用绝对路径的 `cordis.local.yml`，这是开发便利选择；需要可搬迁目录时可改成上面的相对写法。
 
-基础教程的“必须绝对路径”说明与当前实现及 CLI 行为参考不一致；这里以核查提交的实际 loader 为准，其他版本仍需复核。来源：[路径锚定与解析](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/boot/app-boot/src/index.ts#L566)、[CLI 行为](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/apps/cli/reference/README.md#L56)。
+基础教程的“必须绝对路径”说明与当前实现及 CLI 行为参考不一致；这里以核查提交的实际 loader 为准，其他版本仍需复核。来源：[路径锚定与解析](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/boot/app-boot/src/index.ts#L566)、[CLI 行为](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/apps/cli/reference/README.md#L47)。
 
 ## YAML 1.2 与严格条目选项校验
 
-`0.3.0-rc.1` 随附的 Cordis Loader（上游 `1.0.0-rc.9`）与 Include（`1.2.0`）改用 YAML 1.2 core schema 并在创建或更新条目前严格校验条目选项：
+`0.3.0-rc.2` 随附的 Cordis Loader（上游 `1.0.0-rc.9`）与 Include（`1.2.0`）改用 YAML 1.2 core schema 并在创建或更新条目前严格校验条目选项：
 
 - **YAML 1.2 解析差异。** 二进制整数字面量（如 `0b101`）现在解析为字符串 `'0b101'`，需要数值时改写为十进制或十六进制；空 `!!js` 标量解析为空表达式并求值为 `undefined`，不再触发解析失败。
 - **严格条目选项。** `name` 必须为字符串，`group` 为布尔值，`disabled` 为布尔值或 `!!js` 表达式；凡带 `group: true` 的条目**必须显式提供 `config` 列表**（即使子节点全部由 patch `insert` 插入，也要写 `config: []`）；`inject` 须为字符串列表或映射，`isolate` 须为值为 `true` 或字符串的映射。
 - **定位与容错。** 解析、条目选项和配置校验错误均附带 `file:line:column` 位置信息；非必需条目校验失败时跳过该条并继续启动兄弟条目，必需条目失败则终止启动；Include 文件中若包含非映射条目则整文件拒绝。补丁替换某个 group 的 `config` 后，后续 patch 可寻址新子条目，被替换的旧子条目不再可被补丁。修改配置层前可用 `dsh --dump-config` 与 `dsh --dump-config-schema` 检查。
 
-来源：[Loader 条目校验升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/docs/upgrade-guide/v0.2.2-rc.3/cordis-loader-entry-validation/guide.md)。
+来源：[Loader 条目校验升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/docs/upgrade-guide/v0.2.2-rc.3/cordis-loader-entry-validation/guide.md)。
 
 源 checkout 首先完成官方 run-from-source 准备；`pnpm dsh` 不是一个无需安装依赖和准备构建即可使用的通用命令。已安装 CLI 使用 `dsh`，具体 surface 的启动方式以当前 CLI 帮助为准。
 
@@ -93,13 +93,13 @@ overlay 示意：
 
 普通配置字段更改会替换插件实例，先卸载旧实例再重新执行 `apply`；不要用配置变更事件绕开生命周期，也不要直接读写用户 profile 的 `cordis.patch.yml`（需要插件在运行时持久化修改自身配置时，通过 `ctx.get('configEditor')?.edit(ctx.fiber.entry, current => ...)` 提交完整配置并接受校验）。
 
-`0.3.0-rc.1` 支持通过顶层 `.volatile()` 字段实现原地热更新及向浏览器端同步：
+`0.3.0-rc.2` 支持通过顶层 `.volatile()` 字段实现原地热更新及向浏览器端同步：
 
 - **Host 侧 volatile 字段。** 声明为 `.volatile()` 的顶层字段在配置更新时不会重启插件，业务代码在操作点通过 `config.field.get()` 读取当前冻结值。
 - **前端（Client）配置同步。** 共享配置接口放在 `src/types.ts`，Schemastery `Config` Schema 仅保留在 Host 侧；Host 侧顶层 `.volatile()` 字段会随模块图同步到浏览器 Client 侧（普通字段与任意嵌套位置上的 `role('secret')` 均不会下发；非 owner Peer 只会收到由空配置解析出的默认值）。
 - **Client 侧读取方式。** Client 入口**不导出** `Config` schema，在 `apply(ctx, config: SyncedConfig<Config>)` 中按 `@deepseek-ai/dsh-client-config/types` 接收每个同步字段的只读 `SyncedConfigRef`：可在代码中用 `config.field.get()` 读取，或将引用注入 slot 的 `hooks` 供 React 组件订阅；每个字段在读取时都可能为 `undefined`，须妥善处理缺省情况。读取其他包当前激活实例的同步配置可使用 `ctx.config.resolveConfigByPackage(packageName)`。若 Client 半侧导出了自己的 `Config` schema 且其图行同时携带同步值，激活将失败。
 
-来源：[Client Modules 同步配置](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/client/modules/README.md#synced-plugin-configuration)、[Client Config 类型说明](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/client/config/README.md)。
+来源：[Client Modules 同步配置](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/client/modules/README.md#synced-plugin-configuration)、[Client Config 类型说明](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/client/config/README.md)。
 
 ## 从模块走向交付
 
