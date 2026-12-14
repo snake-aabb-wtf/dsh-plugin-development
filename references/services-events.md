@@ -1,7 +1,7 @@
 # 服务依赖、隔离与事件扩展
 
 按需读取：提供新服务、消费可选能力、监听 agent/tool/session 事件或实现拦截时使用。
-核对范围为官方教程、生成 API 和源码提交 `9c2670d3bce5275e0d1610272958121af87787bb` 的 `vendor/cordis/src`。
+核对范围为官方教程、生成 API 和源码提交 `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87`（DSH `0.3.0-rc.1`，`@deepseek-ai/cordis` `4.2.0`）的 `vendor/cordis/src`。
 完整内置服务与事件清单应查对应 subsystem 的生成区域，不在插件里维护第二套静态表。
 
 ## 必要依赖与可选依赖
@@ -26,9 +26,9 @@ export function apply(ctx: Context) {
 可选服务不放进 `inject`，在每次使用点通过 `ctx.get()` 重新读取，避免长期缓存已经卸载的实例。
 `get(name, strict = true)` 仅返回其提供 Fiber 已 ACTIVE 的实现，否则为 undefined。
 依赖决定启动顺序，YAML 行顺序不能代替 `inject`。
-`inject` 的对象形态表示依赖及其 intercept 配置，不能把 `{ service: false }` 当成可选依赖语法。
+`inject` 的对象形态表示依赖及其 intercept 元数据，不能把 `{ service: false }` 当成可选依赖语法。在 Cordis `4.2.0`（上游 `4.0.0-rc.12`）中，对象形态 `inject` 声明的元数据优先级最低，会被祖先或当前上下文的 `ctx.intercept()` 覆盖（与此前 `inject` 覆盖 `ctx.intercept()` 的优先级相反）。
 
-来源：[服务文档](https://deepseek-harness.github.io/deepseek-harness/en/develop/framework/service)、[依赖类型源码](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/vendor/cordis/src/registry.ts)、[服务解析源码](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/vendor/cordis/src/reflect.ts)。
+来源：[服务文档](https://deepseek-harness.github.io/deepseek-harness/en/develop/framework/service)、[依赖类型源码](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/vendor/cordis/src/registry.ts)、[服务解析源码](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/vendor/cordis/src/reflect.ts)、[Cordis 升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/docs/upgrade-guide/v0.2.2-rc.2/cordis-root-and-intercept-metadata/guide.md)。
 
 ## 提供带类型的服务
 
@@ -70,7 +70,13 @@ export function apply(ctx: Context) {
 同隔离域重复提供、或与已有 accessor 冲突会抛错。
 `ctx.set(name, value)` 仅允许提供者 Fiber 更新自己已经提供的名称；它不能从消费者覆盖别人的服务。
 
-来源：[服务教程](https://deepseek-harness.github.io/deepseek-harness/en/develop/cordis-tutorial/03-services)、[Service 源码](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/vendor/cordis/src/service.ts)、[Reflect 源码](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/vendor/cordis/src/reflect.ts)。
+如果服务支持调用方拦截元数据（`ctx.intercept(name, meta)` 或对象形态 `inject`），按 Cordis `4.2.0` 的命名约定实现：
+
+- 使用 `declare [Service.metadata]: T` 声明拦截元数据类型，取代旧的 `Service.config`（全局符号 `Symbol.for('cordis.metadata')` 现归 `Service.metadata`，装饰器方法元数据迁至 `symbols.decorator` / `Symbol.for('cordis.decorator')`）。
+- 调用无参 `this[Service.resolveIntercept]()` 读取当前调用方合并后的元数据，取代旧的 `[Service.resolveConfig](base?, head?)`。
+- 需要自定义合并逻辑时覆写 `[Service.mergeIntercept](...values)`（参数按优先级从低到高传入：先是 `inject` 元数据，再按从根到近的 `ctx.intercept()` 顺序；默认实现为浅拷贝 `Object.assign({}, ...values)`），取代已不再调用的 `Config.merge`。
+
+来源：[服务教程](https://deepseek-harness.github.io/deepseek-harness/en/develop/cordis-tutorial/03-services)、[Service 源码](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/vendor/cordis/src/service.ts)、[Reflect 源码](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/vendor/cordis/src/reflect.ts)、[Cordis 升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/docs/upgrade-guide/v0.2.2-rc.2/cordis-root-and-intercept-metadata/guide.md)。
 
 ## 同名服务的独立实例
 
@@ -108,11 +114,11 @@ export function apply(ctx: Context) {
 | waterfall | `ctx.waterfall(name, ...args, next)` | around 链，调用 next 继续，不调用则截断 |
 
 bail 值是除 `null`、`false`、`undefined` 之外的任何值；`0`、空字符串也会截断。
-当前 `parallel` 实现使用 `Promise.allSettled`，所有处理结束后把错误汇总为 `AggregateError`。
-普通 `emit` 没有通用逐监听器异常隔离保证；同步抛错可能阻止后续监听器。
-异步监听 emit 事件时自行处理拒绝，或使用事件契约已支持的异步模式。
+`ctx.emit()` 在 `0.3.0-rc.1` 中具备逐监听器错误隔离：所有在轮到自己时仍处于注册状态的监听器都会依次执行，前面监听器同步抛错不会中断后续监听器；全部跑完后若有同步异常，按监听器顺序汇总抛出一个 `AggregateError`（消息形如 `one or more listeners of event "<name>" failed`，各错误位于 `error.errors`）。若监听器返回 Promise 且发生拒绝，框架通过该监听器的 logger 以 error 级别记录，`ctx.emit()` 不会因此抛错，也不会继续冒泡为进程级 `unhandledRejection`。
+`ctx.parallel()` 同样基于 `Promise.allSettled`，在全部监听器 settle 后把所有拒绝汇总为带事件名的 `AggregateError`。
+**活跃派发中的移除跳过：** 一旦监听器在轮到自己前被撤销（例如由前一个监听器调用其 disposer 或销毁其所属 Fiber），`emit`、`parallel`、`serial`、`bail`、`waterfall` 及 `ctx.events.dispatch()` 都会跳过该监听器；在 `waterfall` 链中会自动继续执行下一个监听器（`internal/update` 同样委托给 `next`）。派发期间新注册的监听器仍等到下一次派发才参与。
 
-来源：[事件教程](https://deepseek-harness.github.io/deepseek-harness/en/develop/cordis-tutorial/04-events)、[事件源码](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/vendor/cordis/src/events.ts)。
+来源：[事件教程](https://deepseek-harness.github.io/deepseek-harness/en/develop/cordis-tutorial/04-events)、[事件源码](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/vendor/cordis/src/events.ts)、[emit 错误隔离升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/docs/upgrade-guide/v0.2.3-alpha.3/cordis-emit-error-isolation/guide.md)、[派发快照移除跳过指南](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/docs/upgrade-guide/v0.2.3-alpha.3/cordis-listener-removal-snapshot/guide.md)。
 
 ## 声明与监听
 
@@ -143,7 +149,7 @@ export function apply(ctx: Context) {
 `global: true` 绕过 Context filter，应只在已理解作用域契约时使用。
 上例 waterfall 通过 next 保留其他插件与默认行为；明确负责拦截时才省略 next。
 
-来源：[事件 API](https://deepseek-harness.github.io/deepseek-harness/en/reference/cordis-api/events)、[事件源码](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/vendor/cordis/src/events.ts)。
+来源：[事件 API](https://deepseek-harness.github.io/deepseek-harness/en/reference/cordis-api/events)、[事件源码](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/vendor/cordis/src/events.ts)。
 
 ## Harness 事件与持久化 SessionEvent 的边界
 
@@ -153,7 +159,7 @@ export function apply(ctx: Context) {
 每个事件的真实参数、this 绑定、派发模式应从所属 subsystem 的 `cordis-surface` 区域或导出 Events 核对。
 若需要在 loop 调用前变更模型配置，研究 `agent/request`；不要修改已冻结的 `llm/stream` loop 请求。
 
-来源：[事件系统边界](https://deepseek-harness.github.io/deepseek-harness/en/develop/framework/events)、[LLM 事件源码](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/llm/llm/src/index.ts)。
+来源：[事件系统边界](https://deepseek-harness.github.io/deepseek-harness/en/develop/framework/events)、[LLM 事件源码](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/llm/llm/src/index.ts)。
 
 ## 验证要点
 

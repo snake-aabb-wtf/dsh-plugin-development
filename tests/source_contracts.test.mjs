@@ -1,10 +1,10 @@
 /**
- * Optional upstream characterization tests; Node >=24.9, standard library only.
+ * Optional upstream characterization tests; Node ^24.22.3 || >=26.13.1, standard library only.
  * Run: DSH_SOURCE_ROOT=/checkout node --test tests/source_contracts.test.mjs
  * No source checkout configured means SKIP, never source validation success.
  *
  * Pure readers and selected job methods execute verbatim extracted source after
- * Node's TypeScript transform. External profile resolution/compatibility and job
+ * Node's TypeScript stripping. External profile resolution/compatibility and job
  * scope/policy/session logging are explicit stubs. Cordis and Cosmokit load raw
  * checkout source through Node hooks. This is not full launcher, live producer,
  * output pump, or plugin lifecycle integration, and installs no dependencies.
@@ -26,9 +26,254 @@ if (!sourceRoot) {
     skip: 'DSH_SOURCE_ROOT is not set; no upstream source behavior was checked',
   }, () => {})
 } else {
-  const [major, minor] = process.versions.node.split('.').map(Number)
-  assert.ok(major > 24 || major === 24 && minor >= 9, 'source tests require Node >=24.9')
+  const [major, minor, patch] = process.versions.node.split('.').map(Number)
+  const supportedNode =
+    (major === 24 && (minor > 22 || (minor === 22 && patch >= 3))) ||
+    (major === 26 && (minor > 13 || (minor === 13 && patch >= 1))) ||
+    major > 26
+  assert.ok(supportedNode, 'source tests require Node ^24.22.3 || >=26.13.1')
   assert.ok(fs.existsSync(path.join(sourceRoot, boot, 'index.ts')), 'DSH_SOURCE_ROOT must name a DSH source checkout')
+
+  // Node 26 dropped stripTypeScriptTypes({ mode: 'transform' }) in favor of
+  // strip-only mode, which rejects TypeScript enums, namespaces, and
+  // constructor parameter properties used in vendor/cordis and vendor/cosmokit.
+  // The helpers below deterministically lower those three constructs so the
+  // same strip-only path works identically on Node ^24.22.3 and >=26.13.1.
+  function skipStringOrComment(code, index) {
+    const ch = code[index]
+    const next = code[index + 1]
+    if (ch === '/' && next === '/') {
+      const nl = code.indexOf('\n', index + 2)
+      return nl === -1 ? code.length : nl + 1
+    }
+    if (ch === '/' && next === '*') {
+      const end = code.indexOf('*/', index + 2)
+      return end === -1 ? code.length : end + 2
+    }
+    if (ch === '\'' || ch === '"') {
+      let i = index + 1
+      while (i < code.length) {
+        if (code[i] === '\\') { i += 2; continue }
+        if (code[i] === ch) return i + 1
+        i++
+      }
+      return code.length
+    }
+    if (ch === '`') {
+      let i = index + 1
+      while (i < code.length) {
+        if (code[i] === '\\') { i += 2; continue }
+        if (code[i] === '`') return i + 1
+        if (code[i] === '$' && code[i + 1] === '{') {
+          i = findMatching(code, i + 1, '{', '}') + 1
+          continue
+        }
+        i++
+      }
+      return code.length
+    }
+    return index
+  }
+
+  function findMatching(code, openIndex, openChar, closeChar) {
+    assert.equal(code[openIndex], openChar, `expected '${openChar}' at offset ${openIndex}`)
+    let depth = 0
+    for (let i = openIndex; i < code.length;) {
+      const skipped = skipStringOrComment(code, i)
+      if (skipped !== i) { i = skipped; continue }
+      if (code[i] === openChar) depth++
+      else if (code[i] === closeChar) {
+        depth--
+        if (depth === 0) return i
+      }
+      i++
+    }
+    throw new Error(`unterminated '${openChar}' starting at offset ${openIndex}`)
+  }
+
+  function rewriteEnums(code) {
+    const pattern = /^([ \t]*)(export\s+)?(?:const\s+)?enum\s+([A-Za-z_$][\w$]*)\s*\{/gm
+    let out = ''
+    let last = 0
+    for (const match of code.matchAll(pattern)) {
+      const openBrace = match.index + match[0].length - 1
+      const closeBrace = findMatching(code, openBrace, '{', '}')
+      const body = code.slice(openBrace + 1, closeBrace)
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/[^\n]*/g, '')
+      let nextValue = 0
+      const entries = []
+      for (const raw of body.split(',')) {
+        const entry = raw.trim()
+        if (!entry) continue
+        const eq = entry.indexOf('=')
+        if (eq >= 0) {
+          const key = entry.slice(0, eq).trim()
+          const expr = entry.slice(eq + 1).trim()
+          if (/^-?\d+$/.test(expr)) nextValue = Number(expr) + 1
+          entries.push(`${key}: ${expr}`)
+        } else {
+          entries.push(`${entry}: ${nextValue++}`)
+        }
+      }
+      out += code.slice(last, match.index)
+      out += `${match[1]}${match[2] ?? ''}const ${match[3]} = { ${entries.join(', ')} }`
+      last = closeBrace + 1
+    }
+    return out + code.slice(last)
+  }
+
+  function rewriteNamespaceBody(name, body) {
+    // Walk the full body (not line-by-line) so multi-line comments and template
+    // literals keep accurate brace depth while lowering top-level exports.
+    const exportedNames = []
+    let out = ''
+    let depth = 0
+    for (let i = 0; i < body.length;) {
+      if (depth === 0 && (i === 0 || body[i - 1] === '\n')) {
+        const lineEnd = body.indexOf('\n', i)
+        const line = body.slice(i, lineEnd === -1 ? body.length : lineEnd)
+        const typeMatch = /^([ \t]*)export\s+(?:type|interface)\b/.exec(line)
+        const fnMatch = /^([ \t]*)export\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\b/.exec(line)
+        const varMatch = /^([ \t]*)export\s+(?:const|let|var)\s+([A-Za-z_$][\w$]*)\b/.exec(line)
+        if (typeMatch || fnMatch || varMatch) {
+          if (fnMatch) exportedNames.push(fnMatch[2])
+          if (varMatch) exportedNames.push(varMatch[2])
+          const exportOffset = line.indexOf('export')
+          out += body.slice(i, i + exportOffset)
+          i += exportOffset + 'export'.length
+          while (i < body.length && (body[i] === ' ' || body[i] === '\t')) i++
+          continue
+        }
+      }
+      const skipped = skipStringOrComment(body, i)
+      if (skipped !== i) {
+        out += body.slice(i, skipped)
+        i = skipped
+        continue
+      }
+      const ch = body[i]
+      if (ch === '{') depth++
+      else if (ch === '}') depth--
+      out += ch
+      i++
+    }
+    const assignments = exportedNames.map((member) => `  ${name}.${member} = ${member};`).join('\n')
+    return `${out}\n${assignments}\n`
+  }
+
+  function rewriteNamespaces(code) {
+    const pattern = /^([ \t]*)(export\s+)?namespace\s+([A-Za-z_$][\w$]*)\s*\{/gm
+    let out = ''
+    let last = 0
+    for (const match of code.matchAll(pattern)) {
+      const indent = match[1]
+      const exportKw = match[2] ?? ''
+      const name = match[3]
+      const openBrace = match.index + match[0].length - 1
+      const closeBrace = findMatching(code, openBrace, '{', '}')
+      const body = code.slice(openBrace + 1, closeBrace)
+      const strippedComments = body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
+      const hasRuntimeValue = /^\s*(?:export\s+)?(?:const|let|var|async\s+function|function|class)\b/m.test(strippedComments)
+      out += code.slice(last, match.index)
+      if (hasRuntimeValue) {
+        const alreadyDeclared = new RegExp(
+          `^[ \\t]*(?:export\\s+)?(?:abstract\\s+)?(?:class|function)\\s+${name}\\b`, 'm',
+        ).test(code)
+        const decl = alreadyDeclared ? '' : `${indent}${exportKw}const ${name}: any = {};\n`
+        out += `${decl}${indent}((${name}: any) => {\n${rewriteNamespaceBody(name, body)}${indent}})(${name});`
+      }
+      last = closeBrace + 1
+    }
+    return out + code.slice(last)
+  }
+
+  function splitTopLevelParams(paramList) {
+    const parts = []
+    let start = 0
+    let parens = 0, brackets = 0, braces = 0, angles = 0
+    for (let i = 0; i < paramList.length;) {
+      const skipped = skipStringOrComment(paramList, i)
+      if (skipped !== i) { i = skipped; continue }
+      const ch = paramList[i]
+      if (ch === '(') parens++
+      else if (ch === ')') parens--
+      else if (ch === '[') brackets++
+      else if (ch === ']') brackets--
+      else if (ch === '{') braces++
+      else if (ch === '}') braces--
+      else if (ch === '<') angles++
+      else if (ch === '>' && paramList[i - 1] !== '=') angles = Math.max(0, angles - 1)
+      else if (ch === ',' && parens === 0 && brackets === 0 && braces === 0 && angles === 0) {
+        parts.push(paramList.slice(start, i))
+        start = i + 1
+      }
+      i++
+    }
+    parts.push(paramList.slice(start))
+    return parts
+  }
+
+  function rewriteParameterProperties(code) {
+    const pattern = /\bconstructor\s*\(/g
+    let out = ''
+    let last = 0
+    for (const match of code.matchAll(pattern)) {
+      if (match.index < last) continue
+      const openParen = match.index + match[0].length - 1
+      const closeParen = findMatching(code, openParen, '(', ')')
+      const rawParams = code.slice(openParen + 1, closeParen)
+      if (!/\b(?:public|private|protected|readonly)\b/.test(rawParams)) continue
+
+      const props = []
+      const rewrittenParams = splitTopLevelParams(rawParams).map((part) => {
+        const propMatch = /^(\s*)((?:(?:public|private|protected|readonly)\s+)+)([A-Za-z_$][\w$]*)(.*)$/s.exec(part)
+        if (!propMatch) return part
+        props.push(propMatch[3])
+        return `${propMatch[1]}${propMatch[3]}${propMatch[4]}`
+      })
+      if (!props.length) continue
+
+      let cursor = closeParen + 1
+      while (cursor < code.length && /\s/.test(code[cursor])) cursor++
+      if (code[cursor] !== '{') continue
+      const bodyStart = cursor + 1
+
+      // If the constructor calls super(...), assign parameter properties after it.
+      let insertAt = bodyStart
+      let scan = bodyStart
+      while (scan < code.length) {
+        if (/\s/.test(code[scan])) { scan++; continue }
+        const skipped = skipStringOrComment(code, scan)
+        if (skipped !== scan) { scan = skipped; continue }
+        break
+      }
+      if (code.startsWith('super', scan) && !/[\w$]/.test(code[scan + 5] ?? '')) {
+        let superParen = scan + 5
+        while (superParen < code.length && /\s/.test(code[superParen])) superParen++
+        if (code[superParen] === '(') {
+          insertAt = findMatching(code, superParen, '(', ')') + 1
+          if (code[insertAt] === ';') insertAt++
+        }
+      }
+
+      const assignments = `\n    ${props.map((p) => `this.${p} = ${p}`).join('; ')};`
+      out += code.slice(last, openParen + 1)
+      out += rewrittenParams.join(',')
+      out += code.slice(closeParen, insertAt)
+      out += assignments
+      last = insertAt
+    }
+    return out + code.slice(last)
+  }
+
+  function transpileTypeScript(code, sourceUrl) {
+    const lowered = rewriteParameterProperties(rewriteNamespaces(rewriteEnums(code)))
+    return stripTypeScriptTypes(
+      lowered,
+      sourceUrl ? { mode: 'strip', sourceUrl } : { mode: 'strip' },
+    )
+  }
 
   function source(file) {
     return fs.readFileSync(path.join(sourceRoot, file), 'utf8').replaceAll('\r\n', '\n')
@@ -48,7 +293,7 @@ if (!sourceRoot) {
   }
 
   function evaluate(code, expression, bindings = {}) {
-    const js = stripTypeScriptTypes(code, { mode: 'transform' })
+    const js = transpileTypeScript(code)
     return Function(...Object.keys(bindings), `${js}\nreturn ${expression}`)(...Object.values(bindings))
   }
 
@@ -139,6 +384,98 @@ if (!sourceRoot) {
     assert.equal(result.layers.length, 1)
     assert.deepEqual(result.layers[0].patchPaths, [])
     assert.deepEqual(result.layers[0].patches, [])
+  })
+
+  test('upstream evaluatePluginCompatibility enforces engines.dsh precedence, rejects workspace engines.dsh, and honors exact exemptions', () => {
+    // Minimal stdlib semver stub for exact/caret prerelease checks used here;
+    // the real upstream manifest validation, precedence, workspace peer rule,
+    // and exemption lookup execute verbatim.
+    const semver = {
+      valid(v) {
+        return /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(v) ? v : null
+      },
+      satisfies(version, range, opts) {
+        assert.equal(opts?.includePrerelease, true)
+        if (range === version) return true
+        if (range === '^0.3.0-rc.1') return version === '0.3.0-rc.1' || version === '0.3.0'
+        if (range === '^0.2.2-rc.5') return version === '0.2.2-rc.5'
+        return false
+      },
+    }
+    const { evaluatePluginCompatibility } = functions(
+      boot + 'plugin-compatibility.ts',
+      ['objectOf', 'runtimeVersionOf', 'identityField', 'satisfies', 'unmetRequirements', 'evaluatePluginCompatibility'],
+      { semver, getDshRuntimeVersion: () => '0.3.0-rc.1' },
+    )
+
+    // Own engines.dsh decides alone even if a @deepseek-ai/dsh-* peer mismatches.
+    assert.equal(evaluatePluginCompatibility({
+      name: 'demo', version: '1.0.0',
+      engines: { dsh: '^0.3.0-rc.1' },
+      peerDependencies: { '@deepseek-ai/dsh-tools': '^0.2.2-rc.5' },
+    }, {}, '0.3.0-rc.1'), undefined)
+
+    // workspace:^ is accepted for @deepseek-ai/dsh-* peers when engines.dsh is absent.
+    assert.equal(evaluatePluginCompatibility({
+      name: 'demo', version: '1.0.0',
+      peerDependencies: { '@deepseek-ai/dsh-tools': 'workspace:^' },
+    }, {}, '0.3.0-rc.1'), undefined)
+
+    // workspace:^ in engines.dsh is always rejected as unmet.
+    const workspaceEngine = evaluatePluginCompatibility({
+      name: 'demo', version: '1.0.0',
+      engines: { dsh: 'workspace:^' },
+    }, {}, '0.3.0-rc.1')
+    assert.deepEqual(workspaceEngine, {
+      name: 'demo', version: '1.0.0', runtimeVersion: '0.3.0-rc.1',
+      requirements: { 'engines.dsh': 'workspace:^' }, exempted: false,
+    })
+
+    // Exact plugin@version -> [runtimeVersion] exemption marks an unmet requirement exempted.
+    const exempted = evaluatePluginCompatibility({
+      name: 'demo', version: '1.0.0',
+      engines: { dsh: '^0.2.2-rc.5' },
+    }, { 'demo@1.0.0': ['0.3.0-rc.1'] }, '0.3.0-rc.1')
+    assert.deepEqual(exempted, {
+      name: 'demo', version: '1.0.0', runtimeVersion: '0.3.0-rc.1',
+      requirements: { 'engines.dsh': '^0.2.2-rc.5' }, exempted: true,
+    })
+  })
+
+  test('upstream 0.3.0-rc.1 core service inject graph and composable tool registries', () => {
+    const toolsSource = source('packages/core/tools/src/index.ts')
+    assert.match(toolsSource, /export class ToolsService extends Service implements ToolRegistry/)
+    assert.match(toolsSource, /static inject = \['systemPrompt'\]/)
+
+    const registrySource = source('packages/core/tools/src/registry.ts')
+    assert.match(registrySource, /export interface ToolRegistry\b/)
+
+    const nativeRegistrySource = source('packages/core/tools/src/native-registry.ts')
+    assert.match(nativeRegistrySource, /export class NativeToolRegistry implements ToolRegistry/)
+
+    const nativePluginSource = source('packages/core/tool-registry-native/src/index.ts')
+    assert.match(nativePluginSource, /export const inject = \['tools'\]/)
+    assert.match(nativePluginSource, /ctx\.tools\.setRoot\(new NativeToolRegistry\(\)\)/)
+
+    assert.equal(
+      fs.existsSync(path.join(sourceRoot, 'packages/core/tool-executor-native')),
+      false,
+      'legacy tool-executor-native package must be absent in 0.3.0-rc.1',
+    )
+
+    const systemPromptPath = path.join(sourceRoot, 'packages/core/system-prompt/src/index.ts')
+    if (fs.existsSync(systemPromptPath)) {
+      const systemPromptSource = source('packages/core/system-prompt/src/index.ts')
+      assert.match(systemPromptSource, /export class SystemPrompt extends Service/)
+      assert.match(systemPromptSource, /static inject = \['sessionProjections'\]/)
+    }
+
+    const projectionPath = path.join(sourceRoot, 'packages/session/session-projection/src/index.ts')
+    if (fs.existsSync(projectionPath)) {
+      const projectionSource = source('packages/session/session-projection/src/index.ts')
+      assert.match(projectionSource, /export class SessionProjectionRegistry extends Service/)
+      assert.match(projectionSource, /static inject = \['sessionData'\]/)
+    }
   })
 
   function jobHarness() {
@@ -246,7 +583,7 @@ if (!sourceRoot) {
           const relative = path.relative(sourceRoot, file)
           if (!relative.startsWith('..') && !path.isAbsolute(relative)) return {
             format: 'module', shortCircuit: true,
-            source: stripTypeScriptTypes(fs.readFileSync(file, 'utf8'), { mode: 'transform', sourceUrl: url }),
+            source: transpileTypeScript(fs.readFileSync(file, 'utf8'), url),
           }
         }
         return nextLoad(url, context)
@@ -279,4 +616,83 @@ if (!sourceRoot) {
       }
     })
   }
+
+  test('raw Cordis ctx.emit runs all remaining listeners after a synchronous throw and throws AggregateError', async () => {
+    const { Context } = await rawCordis()
+    const ctx = new Context()
+    try {
+      const order = []
+      const firstError = new Error('first listener failed')
+      const thirdError = new Error('third listener failed')
+      ctx.on('source-contract/aggregate', () => {
+        order.push('first')
+        throw firstError
+      })
+      ctx.on('source-contract/aggregate', () => {
+        order.push('second')
+      })
+      ctx.on('source-contract/aggregate', () => {
+        order.push('third')
+        throw thirdError
+      })
+      assert.throws(
+        () => ctx.emit('source-contract/aggregate'),
+        (error) => {
+          assert.ok(error instanceof AggregateError, `expected AggregateError, got ${error}`)
+          assert.deepEqual(error.errors, [firstError, thirdError])
+          return true
+        },
+      )
+      assert.deepEqual(order, ['first', 'second', 'third'])
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  test('raw Cordis listener removed during active emit or waterfall dispatch is skipped before its turn', async () => {
+    const { Context } = await rawCordis()
+    const ctx = new Context()
+    try {
+      // emit: listener A removes listener B before B's turn
+      const emitSeen = []
+      let disposeEmitB
+      ctx.on('source-contract/emit-removal', () => {
+        emitSeen.push('A')
+        disposeEmitB()
+      })
+      disposeEmitB = ctx.on('source-contract/emit-removal', () => {
+        emitSeen.push('B')
+      })
+      ctx.on('source-contract/emit-removal', () => {
+        emitSeen.push('C')
+      })
+      ctx.emit('source-contract/emit-removal')
+      assert.deepEqual(emitSeen, ['A', 'C'])
+
+      // waterfall: listener A removes listener B before B's turn; chain continues to C and inner
+      const waterfallSeen = []
+      let disposeWfB
+      ctx.on('source-contract/waterfall-removal', (next) => {
+        waterfallSeen.push('A')
+        disposeWfB()
+        return next()
+      })
+      disposeWfB = ctx.on('source-contract/waterfall-removal', (next) => {
+        waterfallSeen.push('B')
+        return next()
+      })
+      ctx.on('source-contract/waterfall-removal', (next) => {
+        waterfallSeen.push('C')
+        return next()
+      })
+      const result = ctx.waterfall('source-contract/waterfall-removal', () => {
+        waterfallSeen.push('inner')
+        return 'ok'
+      })
+      assert.equal(result, 'ok')
+      assert.deepEqual(waterfallSeen, ['A', 'C', 'inner'])
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
 }

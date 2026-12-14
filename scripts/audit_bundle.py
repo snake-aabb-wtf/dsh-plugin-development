@@ -17,6 +17,10 @@ LIMITATIONS = [
     "Does not query registry versions or prove peer/engine compatibility.",
     "Does not prove the contents of an npm tarball; inspect npm pack output separately.",
 ]
+BUNDLE_PLATFORMS = frozenset({
+    "aix", "android", "darwin", "freebsd", "haiku", "linux",
+    "openbsd", "sunos", "win32", "cygwin", "netbsd", "wsl",
+})
 
 
 def safe_local_path(root: Path, value: str) -> Path:
@@ -87,11 +91,26 @@ def audit(path: Path, require_built: bool = False) -> dict[str, Any]:
     if not isinstance(dsh, dict):
         add("error", "dsh.invalid", "manifest.dsh must be an object")
         dsh = {}
+    if "manifestVersion" in dsh and (
+        isinstance(dsh["manifestVersion"], bool) or dsh["manifestVersion"] != 1
+    ):
+        add("error", "dsh.manifest-version.invalid", "dsh.manifestVersion must be 1 when declared")
     if "profile" in dsh and "bundle" in dsh:
         add("warning", "dsh.profile-and-bundle",
             "Tutorial recommends separate bundle/profile manifests; target manifest types and profile reader accept both. "
             "Static audit does not prove full activation.")
     bundle = dsh.get("bundle")
+    if isinstance(bundle, dict) and "platforms" in bundle:
+        platforms = bundle["platforms"]
+        if (
+            not isinstance(platforms, list)
+            or not platforms
+            or not all(isinstance(item, str) and item in BUNDLE_PLATFORMS for item in platforms)
+        ):
+            add("error", "bundle.platforms.invalid",
+                "dsh.bundle.platforms must be a nonempty list of Node platform names or 'wsl'")
+    if isinstance(bundle, dict) and "listedByDefault" in bundle and not isinstance(bundle["listedByDefault"], bool):
+        add("error", "bundle.listed-by-default.invalid", "dsh.bundle.listedByDefault must be a boolean when declared")
     patch = bundle.get("patch") if isinstance(bundle, dict) else None
     if isinstance(patch, str) and patch.strip():
         patch_paths.append(patch)
@@ -112,6 +131,8 @@ def audit(path: Path, require_built: bool = False) -> dict[str, Any]:
     engines = manifest.get("engines")
     if not isinstance(engines, dict) or not isinstance(engines.get("dsh"), str) or not engines["dsh"].strip():
         add("warning", "engines.dsh.missing", "engines.dsh is absent; DSH peer compatibility fallback may still be valid")
+    elif engines["dsh"].strip().startswith("workspace:"):
+        add("error", "engines.dsh.invalid", "engines.dsh cannot use workspace: protocol; declare an explicit SemVer range")
     else:
         add("info", "engines.dsh.unverified", "engines.dsh is declared; range compatibility was not evaluated")
 

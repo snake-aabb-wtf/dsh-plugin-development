@@ -1,0 +1,108 @@
+name: RC Check & Helper Tests
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+    inputs:
+      target_tag:
+        description: 'Optional target RC tag (e.g. dsh-v0.3.0-rc.2) to highlight in the summary'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python Helper Tests
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run unittest suite
+        run: python -m unittest discover -s tests -v
+
+  rc-watch:
+    name: Watch Upstream DSH RC Releases
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Discover upstream RC tags
+        id: discover
+        env:
+          TARGET_TAG: ${{ inputs.target_tag }}
+        run: |
+          python scripts/sync_rc.py discover --json > discover.json
+          cat discover.json
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          data = json.loads(Path("discover.json").read_text(encoding="utf-8"))
+          target_tag = os.environ.get("TARGET_TAG", "").strip()
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+
+          up_to_date = data["upToDate"]
+          status_badge = "Up to date" if up_to_date else "Newer DSH RC pre-release available"
+          newer_tags = data.get("newerTags") or []
+          next_tag = target_tag or data["latestTag"]
+          next_ver = next_tag.removeprefix("dsh-v")
+
+          lines = [
+              f"## DSH RC Release Watch: {status_badge}",
+              "",
+              "| Field | Value |",
+              "| --- | --- |",
+              f"| Upstream repo | `{data['repo']}` |",
+              f"| Baseline tag | `{data['currentTag']}` (`{(data.get('currentCommit') or '')[:12]}`) |",
+              f"| Latest RC tag | `{data['latestTag']}` (`{(data.get('latestCommit') or '')[:12]}`) |",
+              f"| Up to date | `{up_to_date}` |",
+              f"| Newer RC tags | {', '.join(f'`{t}`' for t in newer_tags) if newer_tags else '_none_'} |",
+              f"| Total RC tags | `{data['totalRcTags']}` |",
+          ]
+          if target_tag:
+              lines.append(f"| Requested `target_tag` | `{target_tag}` |")
+
+          if not up_to_date or target_tag:
+              lines.extend([
+                  "",
+                  "### Recommended Next Steps",
+                  "",
+                  "Follow `references/rc-release-workflow.md`:",
+                  "```sh",
+                  f"python scripts/sync_rc.py diff-guides --source <dsh-repo> --from {data['currentTag']} --to {next_tag}",
+                  f"python scripts/sync_rc.py inspect-npm --version {next_ver} --json",
+                  "```",
+              ])
+
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write("\n".join(lines) + "\n")
+
+          if not up_to_date:
+              print(
+                  f"::notice title=New DSH RC Available::"
+                  f"Baseline {data['currentTag']} is behind upstream {data['latestTag']} "
+                  f"(newer: {', '.join(newer_tags)})."
+              )
+          PY

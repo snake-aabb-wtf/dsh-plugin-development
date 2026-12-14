@@ -18,7 +18,16 @@ description: Use when creating, extending, debugging, reviewing, or packaging De
 
 能从现有项目得知的信息直接读取。缺失信息若不影响进展，写明假设继续；只有会改变接口或交付物时才提问。大功能先写简短设计和测试计划；已有明确需求时直接在授权范围内完成。
 
-先核对目标安装包的公开类型和实现，再查同版本官方文档。本文以发行版 **`0.2.2-rc.5`** 为基线。开发源码 checkout 时同时记录 commit，特别是 `--patch` 的热重载行为会随提交变化。发行标签、源码和 npm 版本的对应关系见[来源与版本](references/sources-and-versions.md)。
+先核对目标安装包的公开类型和实现，再查同版本官方文档。本文以发行版 **`0.3.0-rc.1`**（提交 `bb6cdc38`，核查日期 `2026-12-14`）为基线。开发源码 checkout 时同时记录 commit，确保参考的内部实现与目标版本一致。发行标签、源码和 npm 版本的对应关系见[来源与版本](references/sources-and-versions.md)。
+
+### 与 DSH 内置技能及 `cordis_inspect` 的分工
+
+DSH `0.3.0-rc.1` 在 Standard、PTC、Creator 及 SDK 预设中随附了官方内置技能，Standard、Creator 与 SDK 预设同时提供只读运行时探测工具 `cordis_inspect`：
+
+- **`cordis_inspect`**：在运行中的 DSH 会话内查询实时 Service 方法、事件派发模式、已挂载插件的 Config Schema、当前 Agent 可调用工具，以及通过 `{ platform: 'host', provider: 'Runtime', method: 'getVersion' }` 读取准确运行版本；可用时优先以实时探测结果核验运行时事实。
+- **`dsh-doc`**：官方只读文档引导技能，负责定位当前已安装 DSH 的源码、参考文档与随附模板（如装饰 UI、MCP bundle），不负责修改文件或 profile。
+- **`dsh-upgrade-plugin`**：官方已安装插件升级排障技能，负责定位因版本不兼容被跳过的 bundle 或被禁用的插件行，按相邻版本的 upgrade guide 分类并修复。
+- **本 Skill（`dsh-plugin-development`）**：面向独立仓库或跨环境开发的中文工程参考、TypeScript 工具插件脚手架（`scaffold.py`）、静态包审计（`audit_bundle.py`）与上游 RC 同步工具（`sync_rc.py`）。在 DSH 会话内工作时可与上述内置能力配合，并始终以目标运行版本的契约为准。
 
 ## 按任务加载参考
 
@@ -33,6 +42,7 @@ description: Use when creating, extending, debugging, reviewing, or packaging De
 | bundle、profile、CLI、发布与 Git 安装 | [packaging.md](references/packaging.md) |
 | 真实隔离 profile 加载、调用、卸载与文件 HMR | [profile-integration.md](references/profile-integration.md) |
 | 测试、验收、故障定位 | [verification.md](references/verification.md) |
+| 跟踪与同步上游 `dsh-v*-rc.*` 预发布 | [rc-release-workflow.md](references/rc-release-workflow.md) |
 
 只加载相关章节，不一次读取整个参考库。若可用，可借助 brainstorming、writing-plans、systematic-debugging、test-driven-development、requesting-code-review、verification-before-completion 等技能；本 Skill 的执行不依赖它们安装。
 
@@ -51,7 +61,7 @@ description: Use when creating, extending, debugging, reviewing, or packaging De
 
 ### 生成完整工具 bundle
 
-目标为 `0.2.2-rc.5` 时，下方命令可直接使用[随附版本文件](assets/versions.example.json)。其他版本先复制该文件，填写目标 DSH 与依赖的已核实版本，再把 `--versions` 指向副本。脚手架把 `dsh` 写入 `engines.dsh`；精确版本不匹配时，默认加载器会跳过整个 bundle。单独核对 `@deepseek-ai/dsh-tools` 的发布版本，不能从 DSH 主包的 npm 标签推断。
+目标为 `0.3.0-rc.1` 时，下方命令可直接使用[随附版本文件](assets/versions.example.json)（Node 要求 `^24.22.3 || >=26.13.1`）。其他版本先复制该文件，填写目标 DSH 与依赖的已核实版本，再把 `--versions` 指向副本。脚手架把 `dsh` 写入 `engines.dsh`：DSH 兼容性检查使用 `semver.satisfies(runtime, range, { includePrerelease: true })`，因此推荐写成带预发布下界的范围（如 `^0.3.0-rc.1`，同时接受 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0` 及 `0.3.x` 并排除 `0.4.0`）；若写成不带预发布后缀的 `^0.3.0` 会拒绝 `0.3.0-rc.1`，而精确锁死 `0.3.0-rc.1` 会在升级到 `0.3.0-rc.2` 时被默认加载器跳过整个 bundle。单独核对 `@deepseek-ai/dsh-tools` 的发布版本：其 npm `next` 标签指向 `0.3.0-rc.1`，而 `latest` 仍停留在 `0.0.1-rc.1`，切勿直接按 `@latest` 安装或从 DSH 主包标签推断。
 
 ```sh
 python "<skill-dir>/scripts/scaffold.py" --name dsh-greet-demo --output "./dsh-greet-demo" --versions "<skill-dir>/assets/versions.example.json"
@@ -77,6 +87,16 @@ python "<skill-dir>/scripts/audit_bundle.py" "./dsh-greet-demo" --require-built 
 ```
 
 静态审计只读 manifest 和本地文件，检查 bundle 声明、patch 存在、路径边界、入口产物及不适合独立发布的依赖协议。它不解析执行 YAML、不运行 lifecycle scripts，也不能证明工具正确、npm 包含所需文件或实际 DSH 可启动。审计通过后仍执行 [verification.md](references/verification.md) 中适合本任务的检查。
+
+### 跟踪与同步上游 RC 预发布
+
+```sh
+python "<skill-dir>/scripts/sync_rc.py" discover --json
+python "<skill-dir>/scripts/sync_rc.py" inspect-npm --version 0.3.0-rc.1 --json
+python "<skill-dir>/scripts/sync_rc.py" diff-guides --source "<dsh-repo>" --from dsh-v0.2.2-rc.5 --to dsh-v0.3.0-rc.1
+```
+
+`scripts/sync_rc.py` 基于 [assets/baseline.json](assets/baseline.json) 提供 `discover`（发现上游最新 `dsh-vX.Y.Z-rc.N` 标签）、`inspect-npm`（核验 npm 依赖版本与 dist-tag 陷阱）、`diff-guides`（汇总升级指南与核心接口变更并映射受影响的参考文档）以及 `apply-versions`（预览或原子更新基线与版本示例）。完整五阶段更新与验证 SOP 见 [rc-release-workflow.md](references/rc-release-workflow.md)。
 
 ## 不可省略的契约
 

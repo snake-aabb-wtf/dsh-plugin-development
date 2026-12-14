@@ -13,12 +13,12 @@ import unittest
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 VERSIONS = {
-    "dsh": "^0.2.2-rc.1",
-    "node": ">=22 <25",
-    "@deepseek-ai/cordis": "0.2.2-rc.1",
-    "@deepseek-ai/dsh-tools": "0.2.2-rc.1",
-    "@deepseek-ai/schemastery": "0.2.2-rc.1",
-    "typescript": "~5.9.2",
+    "dsh": "^0.3.0-rc.1",
+    "node": "^24.22.3 || >=26.13.1",
+    "@deepseek-ai/cordis": "~4.2.0",
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.1",
+    "@deepseek-ai/schemastery": "~3.20.0",
+    "typescript": "6.0.3",
 }
 
 
@@ -86,8 +86,8 @@ class ScaffoldTests(CliTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         package = json.loads((self.output / "package.json").read_text(encoding="utf-8"))
         self.assertEqual(package["name"], "@acme/hello-tool")
-        self.assertEqual(package["engines"], {"node": ">=22 <25", "dsh": "^0.2.2-rc.1"})
-        self.assertEqual(package["dependencies"]["@deepseek-ai/cordis"], "0.2.2-rc.1")
+        self.assertEqual(package["engines"], {"node": "^24.22.3 || >=26.13.1", "dsh": "^0.3.0-rc.1"})
+        self.assertEqual(package["dependencies"]["@deepseek-ai/cordis"], "~4.2.0")
         source = (self.output / "src" / "index.ts").read_text(encoding="utf-8")
         self.assertIn('"acme-hello-tool"', source)
         overlay = (self.output / "cordis.local.yml").read_text(encoding="utf-8")
@@ -132,8 +132,26 @@ class ScaffoldTests(CliTestCase):
                 self.assertIn("name", result.stderr.lower())
                 self.assertFalse(self.output.parent.exists())
 
+    def test_bundled_versions_example_is_accepted(self):
+        example = SKILL_ROOT / "assets" / "versions.example.json"
+        expected = json.loads(example.read_text(encoding="utf-8-sig"))
+        result = self.run_tool(
+            "scaffold.py", "--name", "dsh-example-check", "--output", self.output, "--versions", example,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        package = json.loads((self.output / "package.json").read_text(encoding="utf-8"))
+        self.assertEqual(package["engines"], {"node": expected["node"], "dsh": expected["dsh"]})
+        self.assertEqual(package["dependencies"]["@deepseek-ai/cordis"], expected["@deepseek-ai/cordis"])
+        self.assertEqual(package["dependencies"]["@deepseek-ai/dsh-tools"], expected["@deepseek-ai/dsh-tools"])
+        self.assertEqual(package["dependencies"]["@deepseek-ai/schemastery"], expected["@deepseek-ai/schemastery"])
+        self.assertEqual(package["devDependencies"]["typescript"], expected["typescript"])
+
     def test_invalid_version_values_create_nothing(self):
-        for value in ("", "latest", "workspace:^", "file:../dep", "link:../dep", "*", "1.x", "1.*", '1.0.0"', "1.0.0\n"):
+        for value in (
+            "", "latest", "workspace:^", "file:../dep", "link:../dep",
+            "*", "1.x", "1.*", "^24.22.3 || *", "24.x || >=26.13.1", "^24.22.3 || latest",
+            '1.0.0"', "1.0.0\n",
+        ):
             with self.subTest(value=value):
                 invalid = dict(VERSIONS, typescript=value)
                 self.write_json(self.versions, invalid)
@@ -173,7 +191,7 @@ class AuditTests(CliTestCase):
         self.bundle.mkdir()
         self.manifest = {
             "name": "@acme/demo", "version": "1.0.0",
-            "engines": {"dsh": "^0.2.2-rc.1"},
+            "engines": {"dsh": "^0.3.0-rc.1"},
             "dsh": {"bundle": {"patch": "./cordis.patch.yml"}},
         }
         (self.bundle / "cordis.patch.yml").write_text("- insert: []\n", encoding="utf-8")
@@ -286,11 +304,51 @@ class AuditTests(CliTestCase):
 
     def test_peer_fallback_without_engines_dsh_is_warning(self):
         del self.manifest["engines"]
-        self.manifest["peerDependencies"] = {"@deepseek-ai/cordis": "^0.2.2-rc.1"}
+        self.manifest["peerDependencies"] = {"@deepseek-ai/cordis": "~4.2.0"}
         self.save_manifest()
         result, report = self.audit()
         self.assertEqual(result.returncode, 0, report)
         self.assertTrue(any(item["level"] == "warning" for item in report["checks"]))
+
+    def test_workspace_engines_dsh_is_error(self):
+        self.manifest["engines"] = {"dsh": "workspace:^"}
+        self.save_manifest()
+        result, report = self.audit()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(any(item["code"] == "engines.dsh.invalid" for item in self.errors(report)))
+
+    def test_bundle_platforms_and_manifest_version_validation(self):
+        self.manifest["dsh"]["manifestVersion"] = 1
+        self.manifest["dsh"]["bundle"]["platforms"] = ["linux", "win32", "wsl"]
+        self.manifest["dsh"]["bundle"]["listedByDefault"] = False
+        self.save_manifest()
+        result, report = self.audit()
+        self.assertEqual(result.returncode, 0, report)
+        self.assertEqual(self.errors(report), [])
+
+        for bad_platforms in ([], "linux", ["plan9"]):
+            with self.subTest(platforms=bad_platforms):
+                self.manifest["dsh"]["bundle"]["platforms"] = bad_platforms
+                self.save_manifest()
+                result, report = self.audit()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertTrue(any(item["code"] == "bundle.platforms.invalid" for item in self.errors(report)))
+
+        self.manifest["dsh"]["bundle"]["platforms"] = ["linux"]
+        self.manifest["dsh"]["bundle"]["listedByDefault"] = "no"
+        self.save_manifest()
+        result, report = self.audit()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(any(item["code"] == "bundle.listed-by-default.invalid" for item in self.errors(report)))
+
+        self.manifest["dsh"]["bundle"]["listedByDefault"] = True
+        for bad_version in (2, True, "1"):
+            with self.subTest(manifestVersion=bad_version):
+                self.manifest["dsh"]["manifestVersion"] = bad_version
+                self.save_manifest()
+                result, report = self.audit()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertTrue(any(item["code"] == "dsh.manifest-version.invalid" for item in self.errors(report)))
 
     def test_missing_entry_targets_warn_until_require_built(self):
         self.manifest.update(main="./lib/index.js", types="./lib/index.d.ts",

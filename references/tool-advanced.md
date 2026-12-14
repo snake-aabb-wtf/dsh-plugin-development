@@ -1,16 +1,16 @@
 # 工具高级契约：策略、后台任务、PTC 与 UI
 
-本页延续 [tools.md](tools.md)，基线为 DSH `0.2.2-rc.5`（`9c2670d3bce5275e0d1610272958121af87787bb`）。请按目标版本确认导出和组合方式。
+本页延续 [tools.md](tools.md)，基线为 DSH `0.3.0-rc.1`（`bb6cdc38265d7e445b9ae6e18ff025cc918a9b87`）。请按目标版本确认导出和组合方式。
 网站 cookbook 与当前源码存在漂移，不能把不同版本接口拼接成一个示例。
 
 ## 1. 部署策略放在工具执行管道
 
-内置 Native / PTC 执行器复用的正常管道顺序为：
-输入快照与取消检查 → `tools/pre-execute` → 单调 guard → `tools/execute`
+内置 Native / PTC 根注册表复用的共享管道顺序为：
+输入快照与宿主解析 / 取消检查 → `tools/pre-execute` → 单调 guard → `tools/execute`
 → body / canonical output → `projectContent` → `tools/post-execute`
 → `finalizeContent` → 冻结规范结果 → `tools/result`。
 外层失败可能跳过部分阶段，不能假定每次都进入 post hook。
-自定义执行器可以不用这条共享管道；需要审查它自己如何保持部署策略。
+自定义根注册表下模型直调仍经由 `ctx.tools.execute()` 进入共享管道；自定义嵌套派发则需审查它自己如何保持部署策略。
 
 | 扩展点 | 合同与用途 |
 |---|---|
@@ -39,14 +39,16 @@ ctx.tools.guard(exec => {
 ```
 
 `ask` 仅在 approval 返回 `allowed-once` 后执行；缺服务、无可用通道、拒绝或取消不能放行。
-pre hook 不改写参数：调用已被记录和展示，身份及输入都已经固定。
+策略需要查看当前调用对应的工具定义时，直接读取 `exec.definition`，不再调用 `ctx.tools.get(exec.name, exec.agent)`（PTC 根下 `ctx.tools.get` 只返回 `run_code`）。
+pre hook 不改写参数：调用已被记录和展示，身份、目标宿主（`exec.host`）及输入都已经固定。
 post 的 `accept` 可替换 `content` 或 `value`，不能同一 decision 同时替换两者。
 替换 content 保留原 canonical value；替换 value 必须过原输出 schema，并重新投影文本和 metadata。
-guard 的 `reason` 会显示给模型，可选的 `info` 提供结构化错误标识（`name`、`code`），供策略和持久化诊断读取。post 的 `block` 也支持 `info`，并将结果变成无成功 value 的失败。执行后阻断时，已经发生的副作用仍然存在。
+guard 的 `reason` 会显示给模型，可选的 `info`（`ToolErrorInfo`）提供结构化错误标识（`name`、`code` 及仅持久化的可选 `reason`），供策略和持久化诊断读取；`tools/pre-execute` 的 `deny` 与 post 的 `block` 同样支持 `info`，且 `block` 会将结果变成无成功 value 的失败（已经发生的副作用仍然存在）。
+失败结果记录的持久化错误标识还包括审批拒绝（`name: 'ApprovalError'`，错误码 `APPROVAL_REJECTED` / `APPROVAL_CANCELLED` / `APPROVAL_UNAVAILABLE`）以及执行宿主错误（`HostUnsupportedError` / `HOST_UNSUPPORTED`、`HostUnavailableError` / `HOST_UNAVAILABLE`）；这些结构化字段仅用于策略和持久化诊断，不会混入模型文本。
 隐私脱敏必须考虑 Native 文本、PTC value、metadata、持久日志四个表面。
 不要自动重试具有副作用的工具；先确认幂等性、部分提交和重复执行的语义。
 
-来源：[事件签名](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/core/tools/src/events.ts)、[post 决策与 guard 类型](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/core/tools/src/contracts.ts#L381-L418)。
+来源：[事件签名](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/src/events.ts)、[post 决策与 guard 类型](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/src/contracts.ts#L479-L525)、[结构化错误码](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/src/error-codes.ts)。
 
 ## 2. 超时必须等待实际清理
 
@@ -59,7 +61,7 @@ guard 的 `reason` 会显示给模型，可选的 `info` 提供结构化错误�
 `finalizeContent` 同步处理所有规范结果，包括绕过 post 的外层失败；返回 undefined 表示保留。
 它应是全函数且不抛错，不负责改 canonical value、错误身份或执行状态。
 
-来源：[Timeout policy 源码](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/guard/timeout-policy/src/index.ts)、[清理与取消回归测试](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/core/tools/tests/tools.spec.ts)。
+来源：[Timeout policy 源码](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/guard/timeout-policy/src/index.ts)、[清理与取消回归测试](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/tests/tools.spec.ts)。
 
 ## 3. 后台任务必须由 jobs runtime 持有
 
@@ -123,7 +125,7 @@ function startExport(ctx: Context, exec: ToolRunContext,
 `start()` 的同步 starter 抛错时，生产者自己回收已分配的部分资源。
 本地 registry 不承诺进程重启后继续执行；持久日志不等于持久执行。
 
-来源：[JobSpec / JobHooks](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/jobs/jobs/src/types.ts)、[正式 Bash 生产者](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/shell/tool-bash/src/index.ts)、[JobKind 合并测试](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/jobs/jobs-local/tests/jobs.spec.ts)。
+来源：[JobSpec / JobHooks](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/jobs/jobs/src/types.ts)、[正式 Bash 生产者](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/shell/tool-bash/src/index.ts)、[JobKind 合并测试](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/jobs/jobs-local/tests/jobs.spec.ts)。
 
 ## 4. 输出流、通知与上下文
 
@@ -138,16 +140,20 @@ function startExport(ctx: Context, exec: ToolRunContext,
 不要照抄退役的 `{ kind: 'plugin', plugin: '...' }` wrapper 或省略当前消息标识要求。
 调用尚未结束时要随结果携带上下文，使用 `exec.deferContext()`，不要制造结果前的乱序注入。
 
-来源：[Job registry 契约](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/jobs/jobs/src/index.ts)、[Agent inbox 方法](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/core/agent/src/runtime-types.ts)。
+来源：[Job registry 契约](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/jobs/jobs/src/index.ts)、[Agent inbox 方法](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/agent/src/runtime-types.ts)。
 
 ## 5. PTC 自动使用同一份工具契约
 
-基线选择 `dsh-tool-executor-ptc` 和兼容 runtime；不是 `dsh-tools.config.mode`。
+基线选择 `@deepseek-ai/dsh-tool-registry-ptc`（Loader row `tool-registry-ptc`）和兼容的 TypeScript PTC runtime（`@deepseek-ai/dsh-ptc-runtime-node`），而不是旧版 `dsh-tool-executor-ptc` 或 `dsh-tools.config.mode`。
+旧版 `/run-code` 入口、`createRunCodeTool()` 与 `RunCodeConfig` 均已移除：需要在直调工具旁挂载命名程序工具时，使用 `new PtcToolRegistry(ctx, { name, description?, runtime?, host?, config? })` 并通过 `ctx.tools.include()` 纳入作用域，配置类型改为 `PtcToolRegistry.Config`。
+Python PTC（`@deepseek-ai/dsh-experimental-ptc-runtime-python` 及任何 `language: 'python'` provider）已彻底移除，`PtcRuntime` 必须声明 `language: 'typescript'`。
+Node PTC 默认启用 `executionMode: 'persistent-in-memory'` 与持久化作用域 REPL（`scoped-repl`）：同一存活 Agent 跨 `run_code` 调用保留顶层变量，拒绝顶层 `return`，程序通过 `inspect(...values)` 输出选定结果（如需每次全新异步函数体，显式配置 `executionMode: 'per-call'`）。
+
 PTC 模型直接调用保留的 `run_code`，程序内通过自动生成的 SDK 调用能力：
 
 ```ts
 const greeting = await tools.acme_greet({ person: 'Ada' })
-console.log(greeting)
+inspect(greeting)
 // 非标识符工具名采用 tools['acme-export'](args)。
 ```
 
@@ -155,14 +161,14 @@ console.log(greeting)
 成功 binding 得到策略之后的 canonical value；失败抛 `ToolCallError`。
 程序只依赖它的 `name`、`toolName` 与人类可读 `message`，不要假设有内部错误 code 或失败 union。
 工具无需另写 PTC 专用 handler，也不能从 Native 提示语中正则提取任务 ID。
-作用域限制、条件注册和执行策略同样作用于子调用；隐藏工具不能通过程序绕过。
-未经过 PTC transport 的模型直接原生工具调用会被拒绝为 unknown tool。
-当前 PTC 执行器单独配置子调用配额与并发；根 run_code 独占，子调用仍受并行安全分类约束。
+作用域限制、`AgentToolRegistry` 可见性和执行策略同样作用于子调用；隐藏工具不能通过程序绕过。
+模型直接调用仅绑定在程序内的工具名时，会在 `tools/pre-execute`、approval、guard 与包装器**之前**直接以 `UNKNOWN_TOOL` 拒绝，并列出可直接调用的入口名（例如 `unknown tool "<name>"; tools you can call directly: run_code`）。
+当前 PTC 根注册表单独配置子调用配额（`maxSubCallsPerMinute`）与并发（`maxParallelSubCalls`）；根 `run_code` 独占，子调用仍受并行安全分类约束。
 canonical 中间值没有模型结果截断上限，不代表无限内存；生产者自己约束获取量与内存。
 只有外层程序日志和返回值跨模型输出上限；把巨大结果全打印会失去 PTC 的筛选收益。
-取消和超时可能保留已经完成的副作用；执行器不会自动安全重放有副作用的整段程序。
+取消和超时可能保留已经完成的副作用；PTC 不会自动安全重放有副作用的整段程序。
 
-来源：[PTC 执行器](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/core/tool-executor-ptc/README.md)、[生成的 SDK 契约](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/core/tool-executor-ptc/src/ts-types.ts)。
+来源：[PTC 根注册表](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tool-registry-ptc/README.md)、[生成的 SDK 契约](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tool-registry-ptc/src/ts-types.ts)。
 
 ## 6. Host 卡片与 Web Client 是两个消费路径
 
@@ -182,15 +188,22 @@ Web Client **不消费 Host 的 presentCall / presentResult**。
 `output.presentationMeta(args, value)` 保存有界领域事实，不能保存“选中了哪个 React 卡片”。
 本基线 native 和嵌套 PTC 都投影 metadata；网站 cookbook 的“嵌套调用跳过 projector”已落后。
 
-来源：[中立卡片类型](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/core/tools/src/presentation.ts)、[Client 派生呈现决策](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/.agents/notes/implemented/architecture/2026-08-23-client-derived-tool-presentation.md)、[Web slot 实例](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/client/ui-deliverables/src/client/index.ts)。
+在 `0.3.0-rc.1` 上编写或维护 Web Client 插件时，还需注意四项前端契约变化：
+
+- **`immediately: true` 动态 Client 包与 `/client` 路径**：`@deepseek-ai/dsh-client-ui-slots`、`@deepseek-ai/dsh-client-ui-primitives`、`@deepseek-ai/dsh-client-ui-dockkit` 与 `@deepseek-ai/dsh-client-ui-react` 均为 `immediately: true` 动态插件包。引用类型、值或 `declare module` 扩充时推荐统一使用 `<package>/client`（Node 侧包根现在只是空的 Host 入口）；自定义完整 Web `cordis.yml` 必须显式列出它们的 row。外部插件不应直接 `require('@deepseek-ai/dsh-client-ui-primitives')` 依赖内部控件，而应使用 `--dsw-alias-*` 主题 token 实现自有控件以防上游变动导致 slot 崩溃。
+- **React 19 运行时**：Web 与 Desktop 客户端已升级为 React 19（由 `ui-react` 注入浏览器模块表，不再支持 React 18）。插件应在 manifest 中对齐 `react` / `react-dom` `^19.3.1` 与 `@types/react` `~19.3`，并在打包时将 `react`、`react/jsx-runtime`、`react-dom`、`react-dom/client` 保持 external。
+- **前端读取 Cordis 配置**：插件只需在 Host 侧声明一次 `Config`；Client 侧从 `@deepseek-ai/dsh-client-config/types` 使用 `import type` 引入 `SyncedConfig<C>`，在 `apply` 中以 `SyncedConfigRef`（`get()` / `getSnapshot` / `subscribe`）读取顶层 `.volatile()` 字段，或通过 `ctx.config.resolveConfigByPackage<C>(packageName)` 只读查询其他包的已同步配置，且需容错字段为 `undefined`。
+- **`dsh-client-ui-session-status` 拆分与长操作进度条**：`SessionStatus` / `SessionStatusSnapshot` / `UseSessionStatus` 及 `useSessionStatus` 已从 `@deepseek-ai/dsh-client-ui-session/client` 拆出至 `@deepseek-ai/dsh-client-ui-session-status/client`；读取 `ctx.uiSession.sessionStatus` 或使用 `useSessionStatus` 的插件必须在 Cordis `inject` 中声明 `'uiSession.sessionStatus'`（并在 `dsh.client.inject` 列出该包），自定义组合也要显式挂载该 row。此外，对用户等待或监视的耗时操作，UI 应显示进度条（有可度量进度时显示确定进度，否则显示不确定进度条）。
+
+来源：[中立卡片类型](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/src/presentation.ts)、[Client 派生呈现决策](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/.agents/notes/implemented/architecture/2026-08-23-client-derived-tool-presentation.md)、[Web slot 实例](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/client/ui-deliverables/src/client/index.ts)、[React 19 共享行](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/client/ui-react/README.md)、[Session 状态拆分](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/client/ui-session-status/README.md)、[前端配置同步类型](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/client/config/README.md)。
 
 ## 7. 高级能力的验收
 
-- policy：拒绝不进入 body；guard 无法被 allow 反转；content 脱敏与 value 阻断分别验证。
+- policy：拒绝不进入 body；guard 无法被 allow 反转；content 脱敏与 value 阻断分别验证；策略读取 `exec.definition` 与结构化 `ToolErrorInfo` 分类正确。
 - background：无 controller、错误 owner、预取消时不启动；kill 仅请求取消并可返回 stopping，生产者清理完成后才结算 `done`；owner/service dispose 等待 settlement，但强制失败的记录不证明工作停止。
 - stream：多观察者、消费游标、截断标记、完成通知只交付一次；未知或外会话 ID 不泄漏结果。
-- PTC：同一工具的值、策略与错误语义等价；取消后没有仍运行的子调用。
-- cards：实时、刷新、日志重放、坏 metadata、缺 Client 插件均保持可读 fallback。
+- PTC：同一工具的值、策略与错误语义等价；模型直调程序内工具在策略前拒绝；取消后没有仍运行的子调用。
+- cards：实时、刷新、日志重放、坏 metadata、缺 Client 插件均保持可读 fallback；React 19 无控制台告警。
 - assembled：按目标仓库政策补充真实 profile、Web 与 Session 证据；单元通过不证明产品可用。
 
-来源：[工具管道测试](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/core/tools/tests/tools.spec.ts)、[后台契约测试](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/jobs/jobs-local/tests/jobs.spec.ts)、[测试政策](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/docs/testing.md)。
+来源：[工具管道测试](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/core/tools/tests/tools.spec.ts)、[后台契约测试](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/jobs/jobs-local/tests/jobs.spec.ts)、[测试政策](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/docs/testing.md)。
