@@ -62,6 +62,8 @@
 
 不要因为某项在此表出现就把所有旧版本视为错误；先固定目标，再决定旧接口是否仍正确。
 
+<!-- current-only -->
 ## 更新方法
 
 每次上游发布新的 `dsh-vX.Y.Z-rc.N` 预发布时，遵循 [RC 预发布同步流程](rc-release-workflow.md) 执行标准五阶段更新：通过 `scripts/sync_rc.py discover` 发现新标签，用 `scripts/sync_rc.py diff-guides` 审计相邻版本的 `docs/upgrade-guide/` 与核心接口变更，用 `scripts/sync_rc.py inspect-npm` 与 `apply-versions` 核验并更新 [assets/baseline.json](../assets/baseline.json) 和 [assets/versions.example.json](../assets/versions.example.json)，按影响面更新参考文档、脚手架模板与契约测试，最后通过全部 Python 单元测试、Node 源码契约测试与端到端脚手架构建验证。保留来源锚点并说明验证版本，避免只改日期或仅复制新教程。
+<!-- /current-only -->

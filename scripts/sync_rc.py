@@ -7,6 +7,7 @@ Subcommands:
   discover        Check upstream dsh-vX.Y.Z-rc.N tags against assets/baseline.json.
   inspect-npm     Query npm registry metadata and derive versions.example.json values.
   diff-guides     Diff upstream docs/upgrade-guide/ and core plugin surfaces across tags.
+  archive         Freeze the current development kit before updating the baseline.
   apply-versions  Preview (dry-run) or atomically update baseline.json & versions.example.json.
 """
 from __future__ import annotations
@@ -1124,6 +1125,70 @@ def cmd_apply_versions(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_archive(args: argparse.Namespace) -> int:
+    """Save a standalone development kit. Never recurse into legacy or copy build products."""
+    baseline = load_json_object(DEFAULT_BASELINE, "baseline")
+    deps = load_json_object(DEFAULT_VERSIONS_FILE, "versions")
+    version = baseline["version"]
+    tag = baseline["releaseTag"]
+    if (rc_tag_to_version(tag) != version or not re.fullmatch(r"[0-9a-f]{40}", baseline["commit"])
+            or deps["dsh"] != baseline["dshRange"] or deps["node"] != baseline["nodeRange"]
+            or deps["@deepseek-ai/dsh-tools"] != version):
+        raise ValueError("inconsistent release metadata")
+    archive = SKILL_ROOT / "legacy"
+    directory = archive / version
+    index_file = archive / "index.json"
+    index = load_json_object(index_file, "legacy index")
+    if version in index["versions"] or os.path.lexists(directory):
+        raise ValueError(f"refusing to replace existing snapshot: {version}")
+    notes = args.notes.read_text(encoding="utf-8-sig").strip()
+    if not notes:
+        raise ValueError("migration notes must not be empty")
+    files = run_git(["ls-files", "-z", "--", "LICENSE", "SKILL.md", "assets", "evals",
+                     "references", "scripts/scaffold.py", "scripts/audit_bundle.py",
+                     "tests/test_tools.py", "tests/source_contracts.test.mjs"], cwd=SKILL_ROOT)
+    if files.returncode:
+        raise RuntimeError(files.stderr.strip())
+    paths = set(files.stdout.rstrip("\0").split("\0"))
+    paths.discard("references/rc-release-workflow.md")
+    required = {"SKILL.md", "assets/baseline.json", "assets/versions.example.json",
+                "assets/tool-plugin/package.json", "assets/tool-plugin/src/index.ts",
+                "references/tools.md", "evals/evals.json", "scripts/scaffold.py",
+                "scripts/audit_bundle.py", "tests/test_tools.py", "tests/source_contracts.test.mjs"}
+    if not required <= paths:
+        raise ValueError(f"missing tracked files: {sorted(required - paths)}")
+    print(f"{'Archiving' if args.write else 'Preview'} {tag} -> {directory} ({len(paths)+1} files)")
+    if not args.write:
+        return 0
+    with tempfile.TemporaryDirectory(dir=archive) as temp:
+        stage = Path(temp) / version
+        for name in sorted(paths):
+            source = SKILL_ROOT / name
+            if source.is_symlink() or not source.resolve().is_relative_to(SKILL_ROOT):
+                raise ValueError(f"invalid archive source: {name}")
+            target = stage / ("GUIDE.md" if name == "SKILL.md" else name)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if name.endswith(".md"):
+                text = source.read_text(encoding="utf-8")
+                text = re.sub(r"<!-- current-only -->.*?<!-- /current-only -->", "", text, flags=re.S)
+                if name == "SKILL.md":
+                    text = re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)
+                    text = f"本快照适用于 DSH `{version}`。`<skill-dir>` 指本目录。[迁移说明](CHANGELOG.md)\n" + text
+                target.write_text(text, encoding="utf-8", newline="\n")
+            else:
+                target.write_bytes(source.read_bytes())
+        (stage / "CHANGELOG.md").write_text(notes + "\n", encoding="utf-8", newline="\n")
+        index["versions"][version] = {"guide": f"{version}/GUIDE.md", "releaseTag": tag,
+                                      "commit": baseline["commit"]}
+        stage.rename(directory)
+        try:
+            atomic_write_text(index_file, json.dumps(index, ensure_ascii=False, indent=2) + "\n")
+        except OSError:
+            directory.rename(stage)
+            raise
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sync_rc.py",
@@ -1168,6 +1233,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_diff.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
     p_diff.set_defaults(func=cmd_diff_guides)
 
+    p_archive = sub.add_parser("archive", help="Archive current development files and update legacy/index.json")
+    p_archive.add_argument("--notes", type=Path, required=True, help="Migration notes for CHANGELOG.md")
+    p_archive.add_argument("--write", action="store_true", help="Write the snapshot (default: preview)")
+    p_archive.set_defaults(func=cmd_archive)
+
     p_apply = sub.add_parser("apply-versions", help="Preview or atomically update baseline.json & versions.example.json")
     p_apply.add_argument("--tag", required=True, help="Release tag, e.g. dsh-v0.3.0-rc.4")
     p_apply.add_argument("--version", required=True, help="Release version, e.g. 0.3.0-rc.4")
@@ -1199,7 +1269,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (ValueError, RuntimeError) as error:
+    except (ValueError, RuntimeError, OSError, KeyError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
 

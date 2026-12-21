@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -110,13 +111,41 @@ def publish_tree(staged: Path, output: Path) -> None:
         shutil.move(str(child), str(output / child.name))
 
 
+def scaffold_target(version: str, name: str, output: Path) -> int:
+    """Use the selected release's own generator, including its validation rules."""
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+", version):
+        raise ValueError("--target requires an exact DSH RC version")
+    root = Path(__file__).resolve().parents[1]
+    current = json.loads((root / "assets/baseline.json").read_text(encoding="utf-8"))
+    if version != current["version"]:
+        legacy = root / "legacy"
+        index = json.loads((legacy / "index.json").read_text(encoding="utf-8"))
+        if version not in index["versions"]:
+            raise ValueError(f"unsupported DSH target: {version}")
+        root = legacy / version
+        baseline = json.loads((root / "assets/baseline.json").read_text(encoding="utf-8"))
+        if baseline["version"] != version or baseline["commit"] != index["versions"][version]["commit"]:
+            raise ValueError(f"snapshot does not match index: {version}")
+    versions = root / "assets/versions.example.json"
+    if load_versions(versions)["@deepseek-ai/dsh-tools"] != version:
+        raise ValueError(f"unexpected dsh-tools version for {version}")
+    return subprocess.run([
+        sys.executable, str(root / "scripts/scaffold.py"), "--name", name,
+        "--output", str(output), "--versions", str(versions),
+    ]).returncode
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--name", required=True, help="npm package name, e.g. @acme/dsh-hello")
     parser.add_argument("--output", required=True, type=Path, help="new output directory; must not exist")
-    parser.add_argument("--versions", required=True, type=Path, help="JSON object of caller-verified versions")
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--versions", type=Path, help="JSON object of caller-verified versions")
+    selection.add_argument("--target", help="exact current or archived DSH version")
     args = parser.parse_args(argv)
     try:
+        if args.target is not None:
+            return scaffold_target(args.target, args.name, args.output)
         plugin_id = validate_name(args.name)
         versions = load_versions(args.versions)
         output = args.output.expanduser().absolute()
@@ -144,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
             if os.path.lexists(output):
                 raise ValueError(f"output already exists; refusing to overwrite: {output}")
             publish_tree(staged, output)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(str(error))
     print(f"Created {output}")
     print("Versions were supplied by the caller; registry availability and compatibility were not checked.")

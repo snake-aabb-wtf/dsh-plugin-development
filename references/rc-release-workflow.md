@@ -106,7 +106,18 @@ python scripts/sync_rc.py inspect-npm --version <ver> --json
 - **`@deepseek-ai/dsh-tools` `next` 标签陷阱。** `@deepseek-ai/dsh-tools` 的 npm `latest` 标签可能长期滞后于 `next`（例如 `latest` 停留在 `0.0.1-rc.1`，而 `next` 为 `0.3.0-rc.4`）。绝不能无版本号安装或依据 `@deepseek-ai/dsh` 的 `latest` 推断；始终核实目标版本已发布并显式写入精确版本。
 - **Cordis / Schemastery / Node / TypeScript。** `@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 的 `next` 可能停留在早于 `latest` 的旧 alpha，应以 `@deepseek-ai/dsh@<ver>` 的依赖范围解析结果为准；同步核对 `engines.node`（例如 `0.3.0-rc.4` 为 `^24.22.3 || >=26.13.1`）与上游根 `package.json` 的 `typescript` 版本。
 
-### 3.3 预览并原子更新锚点文件
+### 3.3 在更新基线前归档现有版本
+
+先在当前基线准备好迁移说明（Markdown）。归档命令默认只预览，`--write` 复制开发文件并登记 `legacy/index.json`，遇到同版本目录或索引记录会停止。只在准备切换版本时执行。历史快照独立维护，日常同步只修改根目录。
+
+```sh
+python scripts/sync_rc.py archive --notes ./migration.md
+python scripts/sync_rc.py archive --notes ./migration.md --write
+```
+
+归档命令使用仓库已跟踪的文件清单，读取工作区内容。先检查 `git status`，将新增模板和文档纳入版本管理。根目录入口和参考中的 `<!-- current-only -->` 至 `<!-- /current-only -->` 区块只用于当前版本。归档后检查 `GUIDE.md` 和迁移说明，按[历史版本回归步骤](../legacy/README.md)独立生成并验证旧版插件。根目录版本更新后补充历史版本表，并对新旧版本运行测试。
+
+### 3.4 预览并原子更新锚点文件
 
 ```sh
 # 1) 默认 dry-run，仅打印 diff，不写文件

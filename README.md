@@ -18,6 +18,17 @@ git clone https://github.com/snake-aabb-wtf/dsh-plugin-development.git .agents/s
 
 > 使用 $dsh-plugin-development 为当前项目创建一个 greet 工具插件，用配置项定制问候语，并验证插件加载和卸载。
 
+## 为旧版 DSH 开发
+
+[历史版本目录](legacy/README.md)提供 `0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2` 和 `0.3.0-rc.3` 的完整独立快照。告诉 Agent 目标版本，或在 Skill 仓库根目录运行下面的命令。
+
+```sh
+python scripts/scaffold.py --target 0.3.0-rc.2 --name dsh-greet-demo --output ./dsh-greet-demo
+python legacy/0.3.0-rc.2/scripts/audit_bundle.py ./dsh-greet-demo --json
+```
+
+`--target` 会调用相应版本自己的生成器及模板，也支持当前版本。它与手动指定的 `--versions` 互斥，未收录的版本会报错。
+
 ## 从脚手架开始
 
 如果目标环境是 DSH `0.3.0-rc.4`，在项目根目录用 Python 3.10 或更高版本运行以下命令即可生成示例。

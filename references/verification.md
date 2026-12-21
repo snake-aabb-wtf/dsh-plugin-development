@@ -69,9 +69,11 @@ python "<skill-dir>/scripts/audit_bundle.py" . --require-built --json
 
 ## Skill 自身维护
 
+<!-- current-only -->
 追踪后续官方 `dsh-vX.Y.Z-rc.N` 预发布版本时，按 [rc-release-workflow.md](rc-release-workflow.md) 的五阶段流程执行，并通过 [scripts/sync_rc.py](../scripts/sync_rc.py) 自动化完成标签发现（`discover`）、npm 版本核验（`inspect-npm`）、升级指南与核心改动面差异分析（`diff-guides`）以及 [assets/baseline.json](../assets/baseline.json) / [assets/versions.example.json](../assets/versions.example.json) 更新（`apply-versions`）。
+<!-- /current-only -->
 
-在项目工作区执行 `python -m unittest discover -s "<skill-dir>/tests" -v` 验证全部 Python helper 与同步脚本测试（包含 [tests/test_tools.py](../tests/test_tools.py) 与 [tests/test_sync_rc.py](../tests/test_sync_rc.py)）。测试夹具默认写入当前目录的 `work/`；需要另选位置时设置 `DSH_SKILL_TEST_TMP`，无需向全局 Skill 目录写测试数据。修改模板后用 scaffold 实际生成项目，运行目标依赖下的 check/test 与审计；不要只测模板占位符替换的文本。更换 API 快照时重跑 [evals/evals.json](../evals/evals.json) 中相关场景，检查参考相对链接和 UI metadata。不要将评估中一次失败转化为对所有插件都适用的新限制。
+在项目工作区执行 `python -m unittest discover -s "<skill-dir>/tests" -v` 验证脚本行为。测试夹具默认写入当前目录的 `work/`；需要另选位置时设置 `DSH_SKILL_TEST_TMP`，无需向全局 Skill 目录写测试数据。修改模板后用 scaffold 实际生成项目，运行目标依赖下的 check/test 与审计；不要只测模板占位符替换的文本。更换 API 快照时重跑 [evals/evals.json](../evals/evals.json) 中相关场景，检查参考相对链接和 UI metadata。不要将评估中一次失败转化为对所有插件都适用的新限制。
 
 还可用 Node `^24.22.3 || >=26.13.1` 运行 [source_contracts.test.mjs](../tests/source_contracts.test.mjs) 对目标源码做契约回归。先把环境变量 `DSH_SOURCE_ROOT` 设为本地 dsh checkout 的绝对路径，然后执行：
 

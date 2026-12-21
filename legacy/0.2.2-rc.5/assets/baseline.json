@@ -1,0 +1,10 @@
+{
+  "repo": "deepseek-ai/deepseek-harness",
+  "channel": "rc",
+  "releaseTag": "dsh-v0.2.2-rc.5",
+  "version": "0.2.2-rc.5",
+  "commit": "9c2670d3bce5275e0d1610272958121af87787bb",
+  "verifiedAt": "2026-12-21",
+  "dshRange": "0.2.2-rc.5",
+  "nodeRange": ">=24.9.0"
+}
