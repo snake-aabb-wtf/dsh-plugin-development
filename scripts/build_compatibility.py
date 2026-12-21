@@ -21,12 +21,10 @@ FILES = {
     "manifest": "package.json",
     "tools": "packages/core/tools/src/index.ts",
     "dsl": "packages/core/tools/src/schema.ts",
-    "contracts": "packages/core/tools/src/contracts.ts",
     "events": "vendor/cordis/src/events.ts",
     "fiber": "vendor/cordis/src/fiber.ts",
     "hmr": "packages/boot/hmr/src/index.ts",
     "compat": "packages/boot/app-boot/src/plugin-compatibility.ts",
-    "platform": "packages/boot/app-boot/src/bundle-platform.ts",
     "manager": "packages/boot/plugin-manager/src/types.ts",
     "profile": "packages/boot/app-boot/src/profile.ts",
     "cli": "apps/cli/src/plugin.ts",
@@ -39,6 +37,9 @@ FILES = {
     "questions": "packages/interaction/user-questions/src/index.ts",
 }
 OPTIONAL = {
+    "contracts": "packages/core/tools/src/contracts.ts",
+    "pipeline": "packages/core/tools/src/pipeline.ts",
+    "platform": "packages/boot/app-boot/src/bundle-platform.ts",
     "executor": "packages/core/tool-executor-native/src/index.ts",
     "registry": "packages/core/tool-registry-native/src/index.ts",
     "executorPtc": "packages/core/tool-executor-ptc/src/config.ts",
@@ -86,21 +87,54 @@ def capabilities(s: dict[str, str]) -> dict:
             raise ValueError(f"review {key}: expected exactly one of {first!r}, {second!r}")
         return first in s[key]
 
-    registry = variant("tools", "setRoot(registry:", "setExecutor(executor:")
-    kind = "registry" if registry else "executor"
-    require(kind, "ctx.tools.setRoot(" if registry else "ctx.tools.setExecutor(")
-    require("tools", "execute(input: ToolBatchInput)")
+    single = variant("tools", "execute(exec: ToolExecutionInput)", "execute(input: ToolBatchInput)")
+    modes = []
+    if single:
+        # In early releases ToolRuntime implements both presentations in dsh-tools.
+        require("tools", "export class ToolRuntime", "presentAs(mode:", "maxParallelSubCalls:")
+        s = {**s, "contracts": s["tools"]}
+        declaration = re.search(r"^export type ToolPresentationMode = (.+)$", s["tools"], re.MULTILINE)
+        if not declaration or s["executor"] or s["registry"]:
+            raise ValueError("review single-call tool presentation")
+        modes = re.findall(r"'(\w+)'", declaration[1])
+        if not {"native", "ptc"}.issubset(modes):
+            raise ValueError("unknown tool presentation modes")
+        native = ptc = "@deepseek-ai/dsh-tools"
+        root_method = None
+        ptc_config = s["tools"]
+    else:
+        registry = variant("tools", "setRoot(registry:", "setExecutor(executor:")
+        kind = "registry" if registry else "executor"
+        require(kind, "ctx.tools.setRoot(" if registry else "ctx.tools.setExecutor(")
+        native = f"@deepseek-ai/dsh-tool-{kind}-native"
+        ptc = f"@deepseek-ai/dsh-tool-{kind}-ptc"
+        root_method = "setRoot" if registry else "setExecutor"
+        ptc_config = s[kind + "Ptc"]
     require("dsl", "function defineTool", "required?: true", "Promise<InferValue<NoInfer<O>>>")
     require("contracts", "readonly output: ToolOutputDefinition", "render(args: unknown, value: JsonValue)")
+    nested_meta = variant("tools" if single else "pipeline",
+                          "if (tool.output.presentationMeta !== undefined)",
+                          "if (exec.parent === undefined && tool.output.presentationMeta !== undefined)")
     parent = variant("contracts", "readonly parent?: ToolCallParent", "readonly parent?: ToolExecutionToken")
     structured = variant("contracts", "=> string | ToolGuardDenial | undefined",
                          "Readonly<ToolExecution>) => string | undefined")
     require("fiber", "effect(execute:", "readonly dispose: () => Promise<void>")
-    aggregate = variant("events", "one or more listeners of event", "for (const callback of callbacks) Reflect.apply")
+    aggregate = "one or more listeners of event" in s["events"]
+    if not aggregate:
+        variant("events", "this.dispatch('emit', args).map(cb => cb(...args))",
+                "for (const callback of callbacks) Reflect.apply")
     require("hmr", "profile.patchPath", "join(profile.home, PROFILE_PATCH_FILENAME)", "hmr/reload")
     require("cli", "runPluginCommand", "'allow-version'", "'version-exemptions'", "'revoke-version'")
-    require("compat", "includePrerelease: true", "Object.hasOwn(engines, 'dsh')")
-    update = variant("manager", "update?: 'registry' | 'git'", "updatable: boolean")
+    require("compat", "includePrerelease: true", "peerDependencies")
+    engines = "Object.hasOwn(engines, 'dsh')" in s["compat"]
+    if not engines:
+        require("compat", "if (!Object.hasOwn(fields, 'peerDependencies')) return undefined")
+    require("manager", "export interface BundleInfo")
+    update_field = None
+    if not single:
+        update_field = "update" if variant("manager", "update?: 'registry' | 'git'", "updatable: boolean") else "updatable"
+    elif re.search(r"^  updat(?:e|able)\??:", s["manager"], re.MULTILINE):
+        raise ValueError("review early BundleInfo update fields")
     builtin = variant("llm", "constructor(message: string, code: BuiltinLlmFailureCode",
                       "constructor(message: string, code: string")
     require("deepseek", "default: return malformed(", "MALFORMED_RESPONSE")
@@ -116,10 +150,11 @@ def capabilities(s: dict[str, str]) -> dict:
                         "offerSkill: Schema.boolean().default(false)")
     return {
         "tools": {
-            "nativePackage": f"@deepseek-ai/dsh-tool-{kind}-native",
-            "ptcPackage": f"@deepseek-ai/dsh-tool-{kind}-ptc",
-            "rootMethod": "setRoot" if registry else "setExecutor",
-            "executeInput": "ToolBatchInput",
+            "nativePackage": native,
+            "ptcPackage": ptc,
+            "rootMethod": root_method,
+            "toolsConfigModes": modes,
+            "executeInput": "ToolExecutionInput" if single else "ToolBatchInput",
             "defineTool": {"requiredField": "required: true", "executeReturns": "canonical",
                            "output": ["schema", "render"]},
             "parent": "ToolCallParent" if parent else "ToolExecutionToken",
@@ -128,7 +163,8 @@ def capabilities(s: dict[str, str]) -> dict:
             "postBlockInfo": "kind: 'block'; feedback: ContentBlock[]; info?:" in s["contracts"],
             "contextUnavailableError": "class ToolContextUnavailableError" in s["contracts"],
             "nativeAllow": "allow?: string[]" in s["registry"],
-            "ptcMaxSubCallsPerMinute": "maxSubCallsPerMinute:" in s[kind + "Ptc"],
+            "ptcMaxSubCallsPerMinute": "maxSubCallsPerMinute:" in ptc_config,
+            "nestedPresentationMeta": nested_meta,
             "jobError": "class JobError" in s["jobErrors"],
             "bashExecutionRequiresDescription": not bash_optional,
         },
@@ -138,8 +174,8 @@ def capabilities(s: dict[str, str]) -> dict:
                 "cliPatch": "profile.overlayPaths" in s["hmr"]},
         "plugins": {
             "cli": ["add", "remove", "allow-version", "version-exemptions", "revoke-version"],
-            "enginesDshPrecedence": True, "includePrerelease": True,
-            "bundleInfoField": "update" if update else "updatable",
+            "enginesDshPrecedence": engines, "includePrerelease": True,
+            "bundleInfoField": update_field, "bundlePlatforms": bool(s["platform"]),
             "wslPlatform": "'wsl'" in s["platform"], "dshDoc": bool(s["doc"]),
         },
         "llm": {

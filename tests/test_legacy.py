@@ -33,7 +33,9 @@ class LegacyTests(unittest.TestCase):
         self.current = read(ROOT / "assets/baseline.json")["version"]
 
     def test_complete_independent_snapshots(self):
-        expected = {f"0.2.2-rc.{i}" for i in range(1, 6)} | {f"0.3.0-rc.{i}" for i in range(1, 4)}
+        expected = {f"{series}-rc.{i}" for series, count in (
+            ("0.2.0", 2), ("0.2.1", 5), ("0.2.2", 5), ("0.3.0", 3)
+        ) for i in range(1, count + 1)}
         self.assertTrue(expected <= self.versions.keys())
         self.assertEqual(set(self.versions), {p.name for p in LEGACY.iterdir() if p.is_dir()})
         self.assertNotIn(self.current, self.versions)
@@ -83,6 +85,30 @@ class LegacyTests(unittest.TestCase):
                 self.assertTrue({"add", "remove"} <= set(row["plugins"]["cli"]))
                 self.assertTrue(row["cordis"]["asyncDispose"])
                 self.assertTrue(row["hmr"]["profilePatch"])
+
+    def test_single_call_runtime_and_transition_to_batches(self):
+        rows = read(LEGACY / "compatibility.json")["versions"]
+        for series, count in (("0.2.0", 2), ("0.2.1", 5)):
+            for rc in range(1, count + 1):
+                version = f"{series}-rc.{rc}"
+                with self.subTest(version=version):
+                    tools = rows[version]["tools"]
+                    plugins = rows[version]["plugins"]
+                    self.assertEqual(tools["executeInput"], "ToolExecutionInput")
+                    self.assertEqual(tools["nativePackage"], "@deepseek-ai/dsh-tools")
+                    self.assertEqual(tools["ptcPackage"], tools["nativePackage"])
+                    self.assertIsNone(tools["rootMethod"])
+                    self.assertFalse(tools["registrationWhen"])
+                    modes = ["native", "ptc"] + (["both"] if series == "0.2.0" else [])
+                    self.assertEqual(tools["toolsConfigModes"], modes)
+                    self.assertEqual(tools["nestedPresentationMeta"], series == "0.2.1")
+                    self.assertEqual(plugins["enginesDshPrecedence"], series == "0.2.1")
+                    self.assertFalse(plugins["bundlePlatforms"])
+                    self.assertIsNone(plugins["bundleInfoField"])
+        batch = rows["0.2.2-rc.1"]
+        self.assertEqual(batch["tools"]["executeInput"], "ToolBatchInput")
+        self.assertEqual(batch["tools"]["toolsConfigModes"], [])
+        self.assertTrue(batch["plugins"]["bundlePlatforms"])
 
     def test_release_boundaries(self):
         rows = read(LEGACY / "compatibility.json")["versions"]

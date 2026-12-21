@@ -1,5 +1,40 @@
 {
   "versions": {
+    "0.2.0-rc.1": {
+      "guide": "0.2.0-rc.1/GUIDE.md",
+      "releaseTag": "dsh-v0.2.0-rc.1",
+      "commit": "4878cdabd87d4041bdaff61d04c966883b9fd07a"
+    },
+    "0.2.0-rc.2": {
+      "guide": "0.2.0-rc.2/GUIDE.md",
+      "releaseTag": "dsh-v0.2.0-rc.2",
+      "commit": "639ed015397290b3745d163aafe02ffee4aa3f84"
+    },
+    "0.2.1-rc.1": {
+      "guide": "0.2.1-rc.1/GUIDE.md",
+      "releaseTag": "dsh-v0.2.1-rc.1",
+      "commit": "1600d8a1e140dcde43a1a0941940a0480712c011"
+    },
+    "0.2.1-rc.2": {
+      "guide": "0.2.1-rc.2/GUIDE.md",
+      "releaseTag": "dsh-v0.2.1-rc.2",
+      "commit": "687f282e8625c6b8d11ff58211a90524be2e4317"
+    },
+    "0.2.1-rc.3": {
+      "guide": "0.2.1-rc.3/GUIDE.md",
+      "releaseTag": "dsh-v0.2.1-rc.3",
+      "commit": "1f81c047fc48fa190a683e469daa699857e9afe8"
+    },
+    "0.2.1-rc.4": {
+      "guide": "0.2.1-rc.4/GUIDE.md",
+      "releaseTag": "dsh-v0.2.1-rc.4",
+      "commit": "504a01a9578abc2c6f1fb896b1dc322c9fe24f66"
+    },
+    "0.2.1-rc.5": {
+      "guide": "0.2.1-rc.5/GUIDE.md",
+      "releaseTag": "dsh-v0.2.1-rc.5",
+      "commit": "b830ec950faba0a46dda564be3e2d854afed94f1"
+    },
     "0.2.2-rc.1": {
       "guide": "0.2.2-rc.1/GUIDE.md",
       "releaseTag": "dsh-v0.2.2-rc.1",

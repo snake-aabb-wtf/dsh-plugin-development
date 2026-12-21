@@ -1,0 +1,32 @@
+{
+  "name": "__PACKAGE_NAME__",
+  "version": "0.1.0",
+  "description": "A configurable greeting tool bundle for DeepSeek Harness",
+  "type": "module",
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": { "types": "./lib/index.d.ts", "import": "./lib/index.js" }
+  },
+  "files": ["lib", "cordis.patch.yml"],
+  "engines": { "node": "__NODE_RANGE__", "dsh": "__DSH_RANGE__" },
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "scripts": {
+    "check": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test tests/plugin.test.mjs",
+    "prepack": "npm run check && npm test"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "__CORDIS_VERSION__",
+    "@deepseek-ai/dsh-tools": "__TOOLS_VERSION__"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "__SCHEMASTERY_VERSION__"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "__CORDIS_VERSION__",
+    "@deepseek-ai/dsh-tools": "__TOOLS_VERSION__",
+    "typescript": "__TYPESCRIPT_VERSION__"
+  }
+}

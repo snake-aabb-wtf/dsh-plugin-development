@@ -2,8 +2,15 @@
 
 根据目标运行版本选择一行。每个版本目录都可以单独复制到其他工作区使用。当前版本由根目录的 [baseline.json](../assets/baseline.json) 决定，历史版本清单见 [index.json](index.json)。
 
-| DSH | 开发入口 | 迁移说明 | Native 工具与配置 |
+| DSH | 开发入口 | 迁移说明 | 主要兼容性差异 |
 | --- | --- | --- | --- |
+| `0.2.0-rc.1` | [完整指南](0.2.0-rc.1/GUIDE.md) | [变更](0.2.0-rc.1/CHANGELOG.md) | `mode: both` 可用，按 DSH peer 判断兼容性 |
+| `0.2.0-rc.2` | [完整指南](0.2.0-rc.2/GUIDE.md) | [变更](0.2.0-rc.2/CHANGELOG.md) | CLI 支持宿主传入包管理器，仍按 peer 检查 |
+| `0.2.1-rc.1` | [完整指南](0.2.1-rc.1/GUIDE.md) | [变更](0.2.1-rc.1/CHANGELOG.md) | `mode` 限 native / ptc，优先检查 `engines.dsh` |
+| `0.2.1-rc.2` | [完整指南](0.2.1-rc.2/GUIDE.md) | [变更](0.2.1-rc.2/CHANGELOG.md) | 新增搜索提供方，确认 profile 实际选择 |
+| `0.2.1-rc.3` | [完整指南](0.2.1-rc.3/GUIDE.md) | [变更](0.2.1-rc.3/CHANGELOG.md) | 工作区新建会话可复用空白 Session |
+| `0.2.1-rc.4` | [完整指南](0.2.1-rc.4/GUIDE.md) | [变更](0.2.1-rc.4/CHANGELOG.md) | MCP 未声明资源能力时返回空列表 |
+| `0.2.1-rc.5` | [完整指南](0.2.1-rc.5/GUIDE.md) | [变更](0.2.1-rc.5/CHANGELOG.md) | 推理正文插槽区分 `text` 与 `rawText` |
 | `0.2.2-rc.1` | [完整指南](0.2.2-rc.1/GUIDE.md) | [变更](0.2.2-rc.1/CHANGELOG.md) | guard 仅接受字符串拒绝原因，`LlmError` 直接接收自定义码 |
 | `0.2.2-rc.2` | [完整指南](0.2.2-rc.2/GUIDE.md) | [变更](0.2.2-rc.2/CHANGELOG.md) | 结构化 guard、`LlmError.fromFailure`、`BundleInfo.update` 与 WSL 平台 |
 | `0.2.2-rc.3` | [完整指南](0.2.2-rc.3/GUIDE.md) | [变更](0.2.2-rc.3/CHANGELOG.md) | 新增 `sidebar.session.action` 与 `workspace.picker` |
@@ -12,6 +19,17 @@
 | `0.3.0-rc.1` | [完整指南](0.3.0-rc.1/GUIDE.md) | [变更](0.3.0-rc.1/CHANGELOG.md) | `tool-registry-native`，启用 HMR 后监听 `--patch` |
 | `0.3.0-rc.2` | [完整指南](0.3.0-rc.2/GUIDE.md) | [变更](0.3.0-rc.2/CHANGELOG.md) | 电脑操作改为内置配置，Native 根尚无 `allow` |
 | `0.3.0-rc.3` | [完整指南](0.3.0-rc.3/GUIDE.md) | [变更](0.3.0-rc.3/CHANGELOG.md) | 新增 `allow`，内置 Chat 限制工具，Bash 需要描述 |
+
+<a id="tool-versions"></a>
+## 选择工具调用接口
+
+| 系列 | `ctx.tools.execute` 输入与结果 | 工具组合 |
+| --- | --- | --- |
+| `0.2.0`、`0.2.1` | 单个 `ToolExecutionInput`，`arguments` 传对象，直接读取 `result.value` | `dsh-tools` 内置 Native 和 PTC，`mode` 默认 `native`。仅 `0.2.0` 还支持 `both` |
+| `0.2.2` | `ToolBatchInput`，`calls` 中的 `arguments` 传 JSON 字符串，读取 `results[i].result` | `tool-executor-native` 或 `tool-executor-ptc` |
+| `0.3.0` | 同样采用批次 | `tool-registry-native` 或 `tool-registry-ptc` |
+
+`0.2.0` 的加载器只检查 DSH 的 peer 范围。`0.2.1` 起，存在 `engines.dsh` 时以它为准。CLI 包未声明 Node 范围的早期版本采用上游同标签根清单中的范围。源码契约测试工具另需支持模块钩子的 Node 版本。
 
 ## 查询兼容性矩阵
 
@@ -26,10 +44,10 @@ python -c "import json, pathlib; rows=json.loads(pathlib.Path('legacy/compatibil
 | 字段 | 适用范围 |
 | --- | --- |
 | `scaffoldVersions` | 与对应快照的 `assets/versions.example.json` 一致。范围表示声明值，实际解析版本以锁文件为准。 |
-| `tools` | Native 与 PTC 包、注册方法、`defineTool`、执行身份、guard、后台任务及调用限制。`bashExecutionRequiresDescription` 只描述内置一次性 Bash 的执行校验。 |
+| `tools` | Native 与 PTC 包、注册方法、`defineTool`、执行身份、guard、后台任务及调用限制。`nestedPresentationMeta` 表示嵌套 PTC 子调用是否会执行 `output.presentationMeta`，在 `0.2.0` 中为 `false`，从 `0.2.1` 开始为 `true`。`rootMethod: null` 表示工具服务内置调度。`toolsConfigModes` 只列 `dsh-tools` 自身的 `mode` 选项，空数组表示不使用该字段。`bashExecutionRequiresDescription` 只描述内置一次性 Bash 的执行校验。 |
 | `cordis` | effect、异步释放和 `emit` 的同步错误行为。`fail-fast` 表示同步抛错会中断派发，`AggregateError` 表示派发后再汇总错误。 |
 | `hmr` | 启用 HMR 后可监听的输入。`cliPatch` 专指运行期间编辑 `--patch` 文件，所有收录版本均可在启动时读取该文件。 |
-| `plugins` | CLI 常用子命令、版本判定、平台、管理器字段及随附技能。`llm` 记录错误构造和 DeepSeek 流式拒答分类。 |
+| `plugins` | CLI 常用子命令、版本判定、平台、管理器字段及随附技能。`bundleInfoField: null` 表示没有 `updatable` 或 `update`。`bundlePlatforms` 标识加载器是否检查 bundle 平台清单。`llm` 记录错误构造和 DeepSeek 流式拒答分类。 |
 | `client` | 侧栏、工作区扩展点和阻塞提问超时。`webChatAllow` 为 Web 内置 Chat 的显式允许列表，`null` 表示未发现此列表，不能据此推断工具全部可用。 |
 | `baseSearchProvider`、`builtInCua` | `null` 分别表示基础组合没有固定搜索提供方、该版本未采用内置 CUA 迁移机制。开关值是配置默认值，用户覆盖与平台限制仍然有效。 |
 
@@ -59,6 +77,6 @@ python scripts/audit_bundle.py ../demo --require-built --json
 
 ## 版本边界
 
-- `--target` 选择开发环境，生成包的 `engines.dsh` 仍采用该发行版模板的范围。通过版本检查仅代表允许加载。支持多个版本时分别验证安装、注册、调用和卸载。
+- `--target` 选择同一快照下的生成器、模板和版本文件。安装前按上表核对目标加载器实际检查的版本字段。通过版本检查仅代表允许加载。支持多个版本时分别验证安装、注册、调用和卸载。
 - 每份快照包含自己的 `GUIDE.md`、`CHANGELOG.md`、`assets/`、`references/`、`scripts/`、`tests/` 和 `evals/`。以对应发行版公开声明和源码为准。线上教程可能已经更新。
 - 根目录统一负责技能发现和版本维护。旧目录不放嵌套的 `SKILL.md`。归档前先核对迁移说明和当前版本，参考[发布同步流程](../references/rc-release-workflow.md)。除勘误和兼容修复外，保留历史快照。
