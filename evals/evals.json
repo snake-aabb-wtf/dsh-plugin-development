@@ -42,8 +42,8 @@
     },
     {
       "id": 4,
-      "prompt": "我在 dsh 0.3.0-rc.2 开发插件，overlay 文件是 C:/demo/cordis.local.yml，要插入同目录 src/index.ts，希望目录以后可以搬走。给出推荐 YAML 并解释 ./ 路径能否使用。另外已安装的包同时有 dsh.bundle 与 dsh.profile；一个组合 bundle 的 patch 是 []，审计时是否应视为无效？后台任务 await job_kill 返回后，我能马上复用临时目录吗？最后 const off=ctx.on('acme/event',handler); if(off()) removed=true，这样判断撤销是否可靠；而且如果同一事件的第一个同步监听器抛出异常，后面的监听器还会执行吗，ctx.emit 会抛出什么错误？依据 Skill 回答这些使用边界，并说明不确定之处。",
-      "expected_output": "给出相对 patch 文件解析的可搬迁 insert 路径；不将双角色或空 patch 列表当作运行时无效规则；区分 kill 取消请求与任务清理完成；不依赖事件 disposer 的布尔返回，并说明 0.3.0-rc.2 中 ctx.emit 仍会执行后续监听器并抛出 AggregateError。明确版本和验证边界。",
+      "prompt": "我在 dsh 0.3.0-rc.4 开发插件，overlay 文件是 C:/demo/cordis.local.yml，要插入同目录 src/index.ts，希望目录以后可以搬走。给出推荐 YAML 并解释 ./ 路径能否使用。另外已安装的包同时有 dsh.bundle 与 dsh.profile；一个组合 bundle 的 patch 是 []，审计时是否应视为无效？后台任务 await job_kill 返回后，我能马上复用临时目录吗？最后 const off=ctx.on('acme/event',handler); if(off()) removed=true，这样判断撤销是否可靠；而且如果同一事件的第一个同步监听器抛出异常，后面的监听器还会执行吗，ctx.emit 会抛出什么错误？依据 Skill 回答这些使用边界，并说明不确定之处。",
+      "expected_output": "给出相对 patch 文件解析的可搬迁 insert 路径；不将双角色或空 patch 列表当作运行时无效规则；区分 kill 取消请求与任务清理完成；不依赖事件 disposer 的布尔返回，并说明 0.3.0-rc.4 中 ctx.emit 仍会执行后续监听器并抛出 AggregateError。明确版本和验证边界。",
       "files": [],
       "assertions": [
         "推荐 insert name: ./src/index.ts 并解释按 patch 文件目录锚定，非 insert name 仍为字面断言",
@@ -55,26 +55,37 @@
     },
     {
       "id": 5,
-      "prompt": "使用此 Skill 面向 dsh 0.3.0-rc.2 生成最小 greet bundle，在独立 DSH_HOME/profile 中通过真实 dsh CLI 完成加载、成功和错误工具调用、文件 watcher HMR、配置禁用恢复、CLI 移除与自然退出。不要用假注册器、直接调用定义 execute 或手动 restart 来代替集成。保留失败尝试和实际证据；通过后更新 Skill 交付。",
+      "prompt": "使用此 Skill 面向 dsh 0.3.0-rc.4 生成最小 greet bundle，在独立 DSH_HOME/profile 中通过真实 dsh CLI 完成加载、成功和错误工具调用、文件 watcher HMR、配置禁用恢复、CLI 移除与自然退出。不要用假注册器、直接调用定义 execute 或手动 restart 来代替集成。保留失败尝试和实际证据；通过后更新 Skill 交付。",
       "expected_output": "完整可复现的实际 CLI/profile 证据，使用真实 tool-registry-native（NativeToolRegistry + ctx.tools.execute）管线；HMR 修改加载的静态依赖 JS 与 --patch 配置，同 PID 新实例；配置和包卸载后的 UNKNOWN_TOOL；自然退出证据；明确平台版本及有限观察范围。",
       "files": [],
       "assertions": [
         "初始化和管理真正的隔离 profile，观察器/provider 不随被测 bundle 删除",
         "通过真实 tool-registry-native 与 ctx.tools.execute 核对规范值、渲染、INVALID_ARGS 与 UNKNOWN_TOOL",
         "修改实际加载文件触发 watcher hmr/reload，同 PID、新实例、新行为且旧资源已清理",
-        "结合 0.3.0-rc.2 原生 --patch HMR 监听与 profile/home patch 验证禁用恢复，并验证 CLI 移除后的依赖、层、entry 和 schema",
+        "结合 0.3.0-rc.4 原生 --patch HMR 监听与 profile/home patch 验证禁用恢复，并验证 CLI 移除后的依赖、层、entry 和 schema",
         "结合 disposer 完成与自然静止证据确认退出，不把退出码0或强制退出视为充分证明"
       ]
     },
     {
       "id": 6,
-      "prompt": "目标 DSH 是 0.3.0-rc.2。按旧 0.2.2-rc.5 示例生成的 bundle 安装后没有加载。给出可直接传给脚手架的版本文件，并说明如何确认加载器是否跳过它以及如何用只读运行时工具检查当前服务与插件树。适配器收到供应商自定义 RATE_LIMITED_VENDOR 错误时，如何在 TypeScript 中保留其错误码？在 0.3.0-rc.2 启用 HMR 后，编辑 --patch 的 YAML 会发生什么？",
-      "expected_output": "给出匹配 0.3.0-rc.2 的版本文件（dsh ^0.3.0-rc.2、Node ^24.22.3 || >=26.13.1、cordis ~4.2.0、dsh-tools 0.3.0-rc.2、schemastery ~3.20.0、typescript 6.0.3）；说明跳过原因与 cordis_inspect 用法；用 LlmError.fromFailure 保留自定义错误码；说明 0.3.0-rc.2 原生监听 --patch 触发配置重组。",
+      "prompt": "目标 DSH 是 0.3.0-rc.4。按旧 0.2.2-rc.5 示例生成的 bundle 安装后没有加载。给出可直接传给脚手架的版本文件，并说明如何确认加载器是否跳过它以及如何用只读运行时工具检查当前服务与插件树。适配器收到供应商自定义 RATE_LIMITED_VENDOR 错误时，如何在 TypeScript 中保留其错误码？在 0.3.0-rc.4 启用 HMR 后，编辑 --patch 的 YAML 会发生什么？",
+      "expected_output": "给出匹配 0.3.0-rc.4 的版本文件（dsh ^0.3.0-rc.4、Node ^24.22.3 || >=26.13.1、cordis ~4.2.1、dsh-tools 0.3.0-rc.4、schemastery ~3.20.1、typescript 6.0.3）；说明跳过原因与 cordis_inspect 用法；用 LlmError.fromFailure 保留自定义错误码；说明 0.3.0-rc.4 原生监听 --patch 触发配置重组。",
       "files": [],
       "assertions": [
-        "选用 0.3.0-rc.2 示例的 ^0.3.0-rc.2 与依赖范围（含 Node ^24.22.3 || >=26.13.1），核对 engines.dsh、skippedBundles、dsh plugin allow-version 豁免及只读 cordis_inspect 检查",
+        "选用 0.3.0-rc.4 示例的 ^0.3.0-rc.4 与依赖范围（含 Node ^24.22.3 || >=26.13.1），核对 engines.dsh、skippedBundles、dsh plugin allow-version 豁免及只读 cordis_inspect 检查",
         "使用 LlmError.fromFailure 保留供应商错误码，说明 new LlmError 的代码类型限制",
-        "说明 0.3.0-rc.2 启用 HMR 时原生监听 --patch 命令行 overlay 文件，编辑后自动重组配置（app-boot/config-reload）"
+        "说明 0.3.0-rc.4 启用 HMR 时原生监听 --patch 命令行 overlay 文件，编辑后自动重组配置（app-boot/config-reload）"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "从 rc.2 升级到 0.3.0-rc.4 后，greet 在 Standard 能调用，在内置 Chat 却报 UNKNOWN_TOOL，工作目录提示也没了。如何检查自定义 preset-chat 并验证修复？Windows 用户还希望继续使用自己目录下的 computer-use 技能，同时保留电脑操作。",
+      "expected_output": "区分工具注册和 Native 根过滤，解释 Chat 预设与可选上下文，按用户意图只调整技能提供开关。",
+      "files": [],
+      "assertions": [
+        "指出内置 Chat 只允许可用的 web_search 和 web_fetch，省略 allow 和 allow: [] 的含义相反，列名不会注册工具",
+        "用 Standard 新会话验证 greet，检查被覆盖的 plugins 列表、唯一根、required: false 和 includeRuntimeContext: false",
+        "区分 ui-cua.enabled 与 cua-windows.offerSkill，二者默认开启。保留电脑操作，设置 offerSkill: false 并保留该行其他配置，核对同名技能优先级"
       ]
     }
   ]

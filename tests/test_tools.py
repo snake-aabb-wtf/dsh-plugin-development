@@ -13,11 +13,11 @@ import unittest
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 VERSIONS = {
-    "dsh": "^0.3.0-rc.1",
+    "dsh": "^0.3.0-rc.4",
     "node": "^24.22.3 || >=26.13.1",
-    "@deepseek-ai/cordis": "~4.2.0",
-    "@deepseek-ai/dsh-tools": "0.3.0-rc.1",
-    "@deepseek-ai/schemastery": "~3.20.0",
+    "@deepseek-ai/cordis": "~4.2.1",
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.4",
+    "@deepseek-ai/schemastery": "~3.20.1",
     "typescript": "6.0.3",
 }
 
@@ -86,8 +86,8 @@ class ScaffoldTests(CliTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         package = json.loads((self.output / "package.json").read_text(encoding="utf-8"))
         self.assertEqual(package["name"], "@acme/hello-tool")
-        self.assertEqual(package["engines"], {"node": "^24.22.3 || >=26.13.1", "dsh": "^0.3.0-rc.1"})
-        self.assertEqual(package["dependencies"]["@deepseek-ai/cordis"], "~4.2.0")
+        self.assertEqual(package["engines"], {"node": "^24.22.3 || >=26.13.1", "dsh": "^0.3.0-rc.4"})
+        self.assertEqual(package["dependencies"]["@deepseek-ai/cordis"], "~4.2.1")
         source = (self.output / "src" / "index.ts").read_text(encoding="utf-8")
         self.assertIn('"acme-hello-tool"', source)
         overlay = (self.output / "cordis.local.yml").read_text(encoding="utf-8")
@@ -191,7 +191,7 @@ class AuditTests(CliTestCase):
         self.bundle.mkdir()
         self.manifest = {
             "name": "@acme/demo", "version": "1.0.0",
-            "engines": {"dsh": "^0.3.0-rc.1"},
+            "engines": {"dsh": "^0.3.0-rc.4"},
             "dsh": {"bundle": {"patch": "./cordis.patch.yml"}},
         }
         (self.bundle / "cordis.patch.yml").write_text("- insert: []\n", encoding="utf-8")
@@ -304,7 +304,7 @@ class AuditTests(CliTestCase):
 
     def test_peer_fallback_without_engines_dsh_is_warning(self):
         del self.manifest["engines"]
-        self.manifest["peerDependencies"] = {"@deepseek-ai/cordis": "~4.2.0"}
+        self.manifest["peerDependencies"] = {"@deepseek-ai/cordis": "~4.2.1"}
         self.save_manifest()
         result, report = self.audit()
         self.assertEqual(result.returncode, 0, report)

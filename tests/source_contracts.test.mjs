@@ -398,38 +398,35 @@ if (!sourceRoot) {
       satisfies(version, range, opts) {
         assert.equal(opts?.includePrerelease, true)
         if (range === version) return true
-        if (range === '^0.3.0-rc.2') return version === '0.3.0-rc.2' || version === '0.3.0'
-        if (range === '^0.3.0-rc.1') return version === '0.3.0-rc.1' || version === '0.3.0-rc.2' || version === '0.3.0'
-        if (range === '^0.2.2-rc.5') return version === '0.2.2-rc.5'
-        return false
+        return range === '^0.3.0-rc.4' && version === '0.3.0-rc.4'
       },
     }
     const { evaluatePluginCompatibility } = functions(
       boot + 'plugin-compatibility.ts',
       ['objectOf', 'runtimeVersionOf', 'identityField', 'satisfies', 'unmetRequirements', 'evaluatePluginCompatibility'],
-      { semver, getDshRuntimeVersion: () => '0.3.0-rc.2' },
+      { semver, getDshRuntimeVersion: () => '0.3.0-rc.4' },
     )
 
     // Own engines.dsh decides alone even if a @deepseek-ai/dsh-* peer mismatches.
     assert.equal(evaluatePluginCompatibility({
       name: 'demo', version: '1.0.0',
-      engines: { dsh: '^0.3.0-rc.2' },
+      engines: { dsh: '^0.3.0-rc.4' },
       peerDependencies: { '@deepseek-ai/dsh-tools': '^0.2.2-rc.5' },
-    }, {}, '0.3.0-rc.2'), undefined)
+    }, {}, '0.3.0-rc.4'), undefined)
 
     // workspace:^ is accepted for @deepseek-ai/dsh-* peers when engines.dsh is absent.
     assert.equal(evaluatePluginCompatibility({
       name: 'demo', version: '1.0.0',
       peerDependencies: { '@deepseek-ai/dsh-tools': 'workspace:^' },
-    }, {}, '0.3.0-rc.2'), undefined)
+    }, {}, '0.3.0-rc.4'), undefined)
 
     // workspace:^ in engines.dsh is always rejected as unmet.
     const workspaceEngine = evaluatePluginCompatibility({
       name: 'demo', version: '1.0.0',
       engines: { dsh: 'workspace:^' },
-    }, {}, '0.3.0-rc.2')
+    }, {}, '0.3.0-rc.4')
     assert.deepEqual(workspaceEngine, {
-      name: 'demo', version: '1.0.0', runtimeVersion: '0.3.0-rc.2',
+      name: 'demo', version: '1.0.0', runtimeVersion: '0.3.0-rc.4',
       requirements: { 'engines.dsh': 'workspace:^' }, exempted: false,
     })
 
@@ -437,14 +434,14 @@ if (!sourceRoot) {
     const exempted = evaluatePluginCompatibility({
       name: 'demo', version: '1.0.0',
       engines: { dsh: '^0.2.2-rc.5' },
-    }, { 'demo@1.0.0': ['0.3.0-rc.2'] }, '0.3.0-rc.2')
+    }, { 'demo@1.0.0': ['0.3.0-rc.4'] }, '0.3.0-rc.4')
     assert.deepEqual(exempted, {
-      name: 'demo', version: '1.0.0', runtimeVersion: '0.3.0-rc.2',
+      name: 'demo', version: '1.0.0', runtimeVersion: '0.3.0-rc.4',
       requirements: { 'engines.dsh': '^0.2.2-rc.5' }, exempted: true,
     })
   })
 
-  test('upstream 0.3.0-rc.2 core service inject graph and composable tool registries', () => {
+  test('upstream 0.3.0-rc.4 core service inject graph and composable tool registries', () => {
     const toolsSource = source('packages/core/tools/src/index.ts')
     assert.match(toolsSource, /export class ToolsService extends Service implements ToolRegistry/)
     assert.match(toolsSource, /static inject = \['systemPrompt'\]/)
@@ -457,12 +454,11 @@ if (!sourceRoot) {
 
     const nativePluginSource = source('packages/core/tool-registry-native/src/index.ts')
     assert.match(nativePluginSource, /export const inject = \['tools'\]/)
-    assert.match(nativePluginSource, /ctx\.tools\.setRoot\(new NativeToolRegistry\(\)\)/)
 
     assert.equal(
       fs.existsSync(path.join(sourceRoot, 'packages/core/tool-executor-native')),
       false,
-      'legacy tool-executor-native package must be absent in 0.3.0-rc.2',
+      'legacy tool-executor-native package must be absent in 0.3.0-rc.4',
     )
 
     const systemPromptPath = path.join(sourceRoot, 'packages/core/system-prompt/src/index.ts')
@@ -477,6 +473,43 @@ if (!sourceRoot) {
       const projectionSource = source('packages/session/session-projection/src/index.ts')
       assert.match(projectionSource, /export class SessionProjectionRegistry extends Service/)
       assert.match(projectionSource, /static inject = \['sessionData'\]/)
+    }
+  })
+
+  test('native plugin applies allow to scoped lookup and enumeration, including late registrations', () => {
+    // Run upstream apply verbatim. The backing store only models direct registrations
+    // and one live source, so scope forwarding is observable without a full Host.
+    class NativeToolRegistry {
+      own = []
+      register(tool) { this.own.push(tool) }
+      include(source) { this.source = source }
+      getAll(scope) { return [...this.own, ...this.source.getAll(scope)] }
+      get(name, scope) { return this.getAll(scope).find(tool => tool.name === name) }
+    }
+    const { apply } = functions('packages/core/tool-registry-native/src/index.ts', ['apply'], { NativeToolRegistry })
+    const agent = {}
+    const greet = { name: 'greet' }
+    const web = { name: 'web_search' }
+    for (const [config, expected] of [
+      [{}, [greet, web]],
+      [{ allow: [] }, []],
+      [{ allow: ['web_search', 'missing'] }, [web]],
+    ]) {
+      let root
+      apply({ tools: { setRoot(value) { root = value } } }, config)
+      root.register(greet)
+      let visible = false
+      root.include({ getAll: scope => visible && scope === agent ? [web] : [] })
+      assert.equal(root.get('web_search', agent), undefined)
+      visible = true
+      assert.deepEqual(root.getAll(agent), expected)
+      assert.equal(root.get('missing', agent), undefined)
+      assert.equal(root.get('web_search', {}), undefined)
+      for (const tool of [greet, web]) {
+        assert.equal(root.get(tool.name, agent), expected.includes(tool) ? tool : undefined)
+      }
+      visible = false
+      assert.equal(root.get('web_search', agent), undefined)
     }
   })
 

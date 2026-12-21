@@ -26,13 +26,15 @@
 
 模板的五个 Node 测试使用真实 Config 和 defineTool，只用小型注册捕获器拿到工具定义。它没有启动 ToolsService 和 Cordis；调用时只提供工具体实际用到的 signal，不能把这种测试 seam 复制成生产执行上下文。
 
+测试 Native 根时分别省略 `allow`、设置 `[]`、只列出一个已注册工具。对每种情况核对当前 Agent 看到的工具和实际调用结果。若仅 Chat 返回 `UNKNOWN_TOOL`，用 Standard 新建会话复测，并检查[预设和作用域](tools.md#native-allow)。
+
 ## 版本和包准备
 
-读取锁文件与目标已安装包的 package.json、exports、types。DSH `0.3.0-rc.2` 要求 Node `^24.22.3 || >=26.13.1`。若查询 registry，使用显式版本：
+读取锁文件与目标已安装包的 package.json、exports、types。DSH `0.3.0-rc.4` 要求 Node `^24.22.3 || >=26.13.1`。若查询 registry，使用显式版本：
 
 ```sh
 npm view @deepseek-ai/dsh-tools versions --json
-npm view @deepseek-ai/dsh-tools@0.3.0-rc.2 peerDependencies dependencies --json
+npm view @deepseek-ai/dsh-tools@0.3.0-rc.4 peerDependencies dependencies --json
 ```
 
 版本号仅为快照示例。默认 `npm view <package> version` 读取默认 dist-tag，可能落后于预发布版本列表；不要据此判定某个精确版本未发布。记录核实日期和 target，使用合适的包管理器与锁文件。
@@ -50,7 +52,7 @@ npm pack --dry-run
 python "<skill-dir>/scripts/audit_bundle.py" . --require-built --json
 ```
 
-真实 profile 验证采用 [profile-integration.md](profile-integration.md) 的独立 home/profile 路线；可先 dump-config 证实 layer，再通过实际 `ctx.tools.execute` 检查成功、`INVALID_ARGS` 和卸载后的 `UNKNOWN_TOOL`。文件 HMR 要记录真实 watcher 事件、同 PID/新实例、新行为和旧资源清理。在 `0.3.0-rc.2` 上，启用 HMR 后会原生监听 profile `cordis.patch.yml`、`$DSH_HOME/cordis.patch.yml` 以及命令行 `--patch` 文件；编辑后等待 `app-boot/config-reload` 并核实工具随后使用了新配置。退出码 0 还不足以证明自然清理，须结合 disposer 完成及自然退出证据。不要求所有任务都运行上游整个 monorepo 的完整测试；为改动选择必要检查，失败与未运行都如实披露。
+真实 profile 验证采用 [profile-integration.md](profile-integration.md) 的独立 home/profile 路线；可先 dump-config 证实 layer，再通过实际 `ctx.tools.execute` 检查成功、`INVALID_ARGS` 和卸载后的 `UNKNOWN_TOOL`。文件 HMR 要记录真实 watcher 事件、同 PID/新实例、新行为和旧资源清理。在 `0.3.0-rc.4` 上，启用 HMR 后会原生监听 profile `cordis.patch.yml`、`$DSH_HOME/cordis.patch.yml` 以及命令行 `--patch` 文件；编辑后等待 `app-boot/config-reload` 并核实工具随后使用了新配置。退出码 0 还不足以证明自然清理，须结合 disposer 完成及自然退出证据。不要求所有任务都运行上游整个 monorepo 的完整测试；为改动选择必要检查，失败与未运行都如实披露。
 
 ## 定位顺序
 
@@ -77,4 +79,4 @@ python "<skill-dir>/scripts/audit_bundle.py" . --require-built --json
 node --test "<skill-dir>/tests/source_contracts.test.mjs"
 ```
 
-该测试只需 Node 标准库，不安装依赖，并兼容 Node 24.22.3+ 与 Node 26.13.1+。它执行提取的路径/manifest/jobs 源码函数及带有限上下文替身的方法，直接加载 Cordis/Cosmokit 源码验证事件撤销、同步抛错 `AggregateError` 隔离与监听移除快照，并校验 `ToolsService` / `SystemPrompt` / `SessionProjectionRegistry` 依赖链与根 `ToolRegistry` 契约。未设置 `DSH_SOURCE_ROOT` 会明确跳过，不能算作源码验证通过。它不启动完整 launcher、真实 jobs producer、Web 或 profile。变更验证路线时，重跑相关 eval 的使用场景。
+该测试只需 Node 标准库，不安装依赖，并兼容 Node 24.22.3+ 与 Node 26.13.1+。它执行提取的路径/manifest/jobs 源码函数及带有限上下文替身的方法，直接加载 Cordis/Cosmokit 源码验证事件撤销、同步抛错 `AggregateError` 隔离与监听移除快照，并校验 `ToolsService` / `SystemPrompt` / `SessionProjectionRegistry` 依赖链与根 `ToolRegistry` 契约。Native 根测试执行上游 `apply`，用简化的存储替身验证 `allow` 对按名查询、枚举和动态作用域的过滤。未设置 `DSH_SOURCE_ROOT` 会明确跳过，不能算作源码验证通过。它不启动完整 launcher、真实 jobs producer、Web 或 profile。变更验证路线时，重跑相关 eval 的使用场景。

@@ -66,12 +66,15 @@ python scripts/sync_rc.py diff-guides \
 1. **目录含义。** `docs/upgrade-guide/v<T>/` 描述的是**离开 `v<T>` 升往下一个版本**的破坏性变更；`v<T>` 是旧版本，不是目标版本。
 2. **相邻区间 `[vA, vB)`。** 从已发布标签 `vA` 升至已发布标签 `vB` 时，按发布顺序逐段审阅从 `vA/` 起至 `vB/` 之前（不含 `vB/`）的每一个版本目录。`diff-guides` 会用 `inUpgradeWindow` 区分窗口内变更与对更早历史目录的回补修订。
 3. **未发布提交与构建。** 若目标不是已冻结 tag，而是开发分支 checkout（根 `package.json` 版本为 `vB`），需额外逐条核对 `vB/` 目录下的指南是否已合入目标提交。
-4. **阅读正文。** 先读 frontmatter `description` 与中文标题，仅对触及插件接口面的条目通读 `guide.md` / `guide.zh.md`，记录采用与跳过的条目及理由。
+4. **检查遗漏。** `diff-guides` 只列出标签之间有变化的 `guide.md`。另行列出窗口内的目录，核对已在起点标签存在的指南（如 rc.2 的 `cua-native-cleanup`），并复查没有独立指南的源码变更。
+5. **阅读正文。** 先读 frontmatter `description` 与中文标题，仅对触及插件接口面的条目通读 `guide.md` / `guide.zh.md`，记录采用与跳过的条目及理由。
 
 ### 2.3 核查核心插件接口面
 
-`diff-guides` 同时对以下 11 个关键上游路径执行 `git diff --stat` / `--numstat` 汇总：
+`diff-guides` 同时对以下关键上游路径执行 `git diff --stat` / `--numstat` 汇总：
 
+- `packages/bundle/web-app/presets`、`packages/bundle/sdk-preset/presets`、`packages/context/working-directory-context/src`
+- `packages/interaction/user-questions/src`、`packages/shell/tool-bash/src` 和 `packages/client/` 下的 `ui-tool`、`ui-user-questions`、`ui-approval` 源码目录
 - `packages/core/tools`、`packages/core/tool-registry-*`、`packages/core/tool-executor-*`
 - `vendor/cordis/src`
 - `packages/boot/app-boot`、`packages/boot/hmr`
@@ -97,11 +100,11 @@ python scripts/sync_rc.py inspect-npm --version <ver> --json
 ### 3.2 `engines.dsh` 范围与 dist-tag 规则
 
 - **`^X.Y.Z-rc.N` vs 精确固定。** 遵循上游 `dsh-doc/references/dsh-version.md`：
-  - 默认采用带预发布后缀的插入符范围 `^X.Y.Z-rc.N`（例如 `^0.3.0-rc.2`），它接受 `0.3.0-rc.2`、后续同系列 `0.3.0-rc.N` 及 `0.3.x`，同时拒绝 `0.4.0`；注意 `^0.3.0` 会**拒绝** `0.3.0-rc.2`。
+  - 默认采用带预发布后缀的插入符范围 `^X.Y.Z-rc.N`（例如 `^0.3.0-rc.4`），它接受 `0.3.0-rc.4`、后续同系列 `0.3.0-rc.N` 及 `0.3.x`，同时拒绝 `0.4.0`；注意 `^0.3.0` 会**拒绝** `0.3.0-rc.4`。
   - 仅在需要把示例或产物严格锁死到单一 RC 构建时，才向 `inspect-npm` 传入 `--exact-dsh`（写入 `X.Y.Z-rc.N`）。
   - 声明 `engines.dsh` 后由其单独决定兼容性，不再回退检查 `peerDependencies` 中的 DSH 包范围；禁止空值、`*`、`latest` 或 `workspace:`。
-- **`@deepseek-ai/dsh-tools` `next` 标签陷阱。** `@deepseek-ai/dsh-tools` 的 npm `latest` 标签可能长期滞后于 `next`（例如 `latest` 停留在 `0.0.1-rc.1`，而 `next` 为 `0.3.0-rc.2`）。绝不能无版本号安装或依据 `@deepseek-ai/dsh` 的 `latest` 推断；始终核实目标版本已发布并显式写入精确版本。
-- **Cordis / Schemastery / Node / TypeScript。** `@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 的 `next` 可能停留在早于 `latest` 的旧 alpha，应以 `@deepseek-ai/dsh@<ver>` 的依赖范围解析结果为准；同步核对 `engines.node`（例如 `0.3.0-rc.2` 为 `^24.22.3 || >=26.13.1`）与上游根 `package.json` 的 `typescript` 版本。
+- **`@deepseek-ai/dsh-tools` `next` 标签陷阱。** `@deepseek-ai/dsh-tools` 的 npm `latest` 标签可能长期滞后于 `next`（例如 `latest` 停留在 `0.0.1-rc.1`，而 `next` 为 `0.3.0-rc.4`）。绝不能无版本号安装或依据 `@deepseek-ai/dsh` 的 `latest` 推断；始终核实目标版本已发布并显式写入精确版本。
+- **Cordis / Schemastery / Node / TypeScript。** `@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 的 `next` 可能停留在早于 `latest` 的旧 alpha，应以 `@deepseek-ai/dsh@<ver>` 的依赖范围解析结果为准；同步核对 `engines.node`（例如 `0.3.0-rc.4` 为 `^24.22.3 || >=26.13.1`）与上游根 `package.json` 的 `typescript` 版本。
 
 ### 3.3 预览并原子更新锚点文件
 
@@ -122,7 +125,7 @@ python scripts/sync_rc.py apply-versions \
   --write
 ```
 
-`apply-versions` 同时接受普通 6 键 `versions.example.json`、内联 JSON 字符串以及 `inspect-npm --json` 的完整输出（自动提取 `recommendedVersions`），并复用与 `scaffold.py` 一致的保守版本校验规则。
+`apply-versions` 同时接受普通 6 键 `versions.example.json`、内联 JSON 字符串以及 `inspect-npm --json` 的完整输出（自动提取 `recommendedVersions`），并复用与 `scaffold.py` 一致的保守版本校验规则。`recommendedVersions` 提供解析出的精确版本。若沿用宿主对 Cordis 和 Schemastery 的 `~` 范围，先核对 `cordisDependency`、`schemasteryDependency`，将范围写入六键版本文件后再执行 `apply-versions`。
 
 ---
 
@@ -165,7 +168,7 @@ DSH_SOURCE_ROOT="<dsh-repo>" node --test tests/source_contracts.test.mjs
 $env:DSH_SOURCE_ROOT = "<dsh-repo>"; node --test tests/source_contracts.test.mjs
 ```
 
-要求 Node 版本满足目标 `baseline.json` 的 `nodeRange`（例如当前 `0.3.0-rc.2` 为 `^24.22.3 || >=26.13.1`）。确认输出中所有契约用例实际运行通过，而不是因 `DSH_SOURCE_ROOT` 未设置被跳过（SKIP）。
+要求 Node 版本满足目标 `baseline.json` 的 `nodeRange`（例如当前 `0.3.0-rc.4` 为 `^24.22.3 || >=26.13.1`）。确认输出中所有契约用例实际运行通过，而不是因 `DSH_SOURCE_ROOT` 未设置被跳过（SKIP）。
 
 ### Tier 3：端到端脚手架、真实 npm 构建/打包、静态审计与隔离 profile 验证
 

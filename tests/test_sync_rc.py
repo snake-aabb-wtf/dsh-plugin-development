@@ -185,6 +185,9 @@ class FrontmatterAndImpactTests(SyncRcTestBase):
         self.assertEqual(sync_rc.extract_markdown_title(quoted), "Title")
 
     def test_guide_impact_mapping(self) -> None:
+        for slug in ("computer-use-skill", "cua-default-enabled"):
+            files = sync_rc.map_guide_to_skill_files(f"docs/upgrade-guide/v0.3.0-rc.2/{slug}/guide.md")
+            self.assertIn("references/packaging.md", files)
         tools_files = sync_rc.map_guide_to_skill_files(
             "docs/upgrade-guide/v0.2.2-rc.5/ptc-bootstrap-protocol/guide.md",
             "Changes PTC tool bootstrap protocol.",
@@ -520,6 +523,10 @@ class RepoBaselineSanityTests(unittest.TestCase):
             self.assertTrue(data[key].strip())
         self.assertEqual(sync_rc.rc_tag_to_version(data["releaseTag"]), data["version"])
         self.assertRegex(data["commit"], sync_rc.COMMIT_RE)
+        versions = json.loads((baseline_path.parent / "versions.example.json").read_text(encoding="utf-8"))
+        self.assertEqual(versions["dsh"], data["dshRange"])
+        self.assertEqual(versions["node"], data["nodeRange"])
+        self.assertEqual(versions["@deepseek-ai/dsh-tools"], data["version"])
 
 
 if __name__ == "__main__":

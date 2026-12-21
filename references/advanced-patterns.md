@@ -1,7 +1,7 @@
 # 能力分层、LLM 适配器与持久化
 
 按需读取：实现可替换能力、新模型后端、可安装 profile bundle、或跨重启业务状态时使用。
-本页以 DSH `0.3.0-rc.2`（`3c8592f5417a5cb74e52832ac656260f3a3b58ee`）为基线。其他版本请核对目标安装包的 TypeScript 声明。
+本页以 DSH `0.3.0-rc.4`（`22a53e17f6b4c38096bfa655da76c46f2f9887b3`）为基线。其他版本请核对目标安装包的 TypeScript 声明。
 代码片段是最小示意，不是已经完成 wire 协议与持久化迁移的生产实现。
 
 ## 三角色能力分层
@@ -78,7 +78,7 @@ reasoning effort 是适配器拥有的不透明 id，不应硬编码为核心枚
 当前源码还有 `prepareCall(provider, model, signal?)`：动态适配器可将元数据与实际 dispatch 绑定到同一代配置。
 稳定配置的简单适配器可使用基类实现；配置会在请求准备与派发间变化时，对照源码实现该契约。
 
-来源：[适配器教程](https://deepseek-harness.github.io/deepseek-harness/en/develop/practice/llm-adapter)、[当前 LlmAdapter/registry 源码](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/llm/llm/src/index.ts)、[LLM 包文档](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/llm/llm/README.md)。
+来源：[适配器教程](https://deepseek-harness.github.io/deepseek-harness/en/develop/practice/llm-adapter)、[当前 LlmAdapter/registry 源码](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/llm/llm/src/index.ts)、[LLM 包文档](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/llm/llm/README.md)。
 
 ## 请求、chunk 与 wire 规则
 
@@ -98,7 +98,7 @@ loop 的 `llm/stream` 请求已深冻结，监听器只读；该 waterfall 的 n
 - 响应 finish 的 `tool-calls` 要与实际工具调用对应；完整 reason union 以导出类型为准。
 
 每个 provider HTTP 请求都合并 `attributionHeaders()`，并传递 `options.signal`，包括 SDK 的 header hook 路径。
-对不支持的显式选项抛出 `LlmError`。在 `0.3.0-rc.2` 中，构造器的 `code` 类型是 `BuiltinLlmFailureCode`，接受 `LLM_FAILURE_CODES` 的键和形如 `HTTP_429` 的 HTTP 状态码。转抛供应商返回的自定义错误码时，用 `LlmError.fromFailure(failure)` 保留其 `code`、`message` 和已知的 `status` 等字段。
+对不支持的显式选项抛出 `LlmError`。在 `0.3.0-rc.4` 中，构造器的 `code` 类型是 `BuiltinLlmFailureCode`，接受 `LLM_FAILURE_CODES` 的键和形如 `HTTP_429` 的 HTTP 状态码。转抛供应商返回的自定义错误码时，用 `LlmError.fromFailure(failure)` 保留其 `code`、`message` 和已知的 `status` 等字段。
 已完成工具调用的参数为非法 JSON 或非 JSON 对象时，错误码已从 `MALFORMED_RESPONSE` 拆分为 `INVALID_TOOL_ARGUMENTS`（默认重试策略的 `retryableCodes` 包含它），`MALFORMED_RESPONSE` 仅保留给流与协议违规。
 `@deepseek-ai/dsh-llm` 已移除 `api-key.ts`（`normalizeApiKey` / `assertUsableApiKey`），请改用 `@deepseek-ai/dsh-credentials` 导出的 `normalizeApiKey(raw)`、`resolveCredentialRef(ctx, ref)` 与 `credentialRefConfigured(ctx, ref)`。
 DeepSeek 模型路由与 Web provider 的鉴权已统一收口到 `@deepseek-ai/dsh-deepseek-auth` 提供的 `ctx.deepseekAuth`（替代已移除的 `llm-deepseek` 凭据 helper）；挂载 DeepSeek 路由插件的自定义组合必须挂载该服务。
@@ -126,7 +126,7 @@ function rethrowProviderFailure(failure: LlmFailure): never {
 因此仍应主动抛 LlmError 以保留稳定分类；消费 `ctx.llm.stream()` 时同时检查终止 reason，不能只靠 catch 判定失败。
 该提交明确保留 middleware、nested call、cleanup 与 consumer 的抛错；不要从 adapter 标准化行为推断所有扩展错误均会转为 finish。
 
-来源：[请求与 chunk 类型](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/llm/llm/src/types.ts)、[错误码类型](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/llm/llm/src/error.ts#L50-L77)、[LlmError 与 fromFailure](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/llm/llm/src/index.ts#L102-L148)、[AgentLoop 说明](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/core/agent-loop/README.md)、[官方适配器教程](https://deepseek-harness.github.io/deepseek-harness/en/develop/practice/llm-adapter)。
+来源：[请求与 chunk 类型](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/llm/llm/src/types.ts)、[错误码类型](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/llm/llm/src/error.ts#L50-L77)、[LlmError 与 fromFailure](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/llm/llm/src/index.ts#L102-L148)、[AgentLoop 说明](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/core/agent-loop/README.md)、[官方适配器教程](https://deepseek-harness.github.io/deepseek-harness/en/develop/practice/llm-adapter)。
 
 ## 用已发货适配器做契约对照
 
@@ -142,14 +142,14 @@ function rethrowProviderFailure(failure: LlmFailure): never {
 
 官方动态教程的目标是把插件配置保存在当前 profile，影响使用该 profile 的各 Session，并跨进程重启保留。
 它不是把 `apply` 局部变量或服务实例自动序列化。
-在 `0.3.0-rc.2` 中，Standard、PTC 和 Creator 三种模式均提供 `plugin_manager` 工具，可安装、启停与卸载 bundle（例如插入 MCP client 的 configuration-only bundle）；Standard 与 Creator 模式（以及 SDK profile）还提供 `cordis_inspect` 工具（替代已移除的 `cordis_inspect_list` 与 `cordis_inspect_query`：省略 `query` 返回 provider 目录，传入 `query: { platform, provider, method, input? }` 查询实时 Service / Event / Config / Slots 信息）。
+在 `0.3.0-rc.4` 中，Standard、PTC 和 Creator 三种模式均提供 `plugin_manager` 工具，可安装、启停与卸载 bundle（例如插入 MCP client 的 configuration-only bundle）；Standard 与 Creator 模式（以及 SDK profile）还提供 `cordis_inspect` 工具（替代已移除的 `cordis_inspect_list` 与 `cordis_inspect_query`：省略 `query` 返回 provider 目录，传入 `query: { platform, provider, method, input? }` 查询实时 Service / Event / Config / Slots 信息）。
 官方同时随预设内置了 `dsh-doc`（权威开发与架构查询）和 `dsh-upgrade-plugin`（升级后排查被拒插件并指导迁移）两个内置 Skill。
 有 HMR 时可在当前会话应用；判断成功应同时看到管理结果 `application: applied` 与实际能力调用成功。
 `restart-required` 仅表示已保存、尚未在当前进程激活；失败应修复配置，不能宣称已经可用。
 修改前读取 bundle patch；插件代码要在运行时持久化自身配置时应使用 `ctx.get('configEditor').edit(entry, change)`，不要手写覆写 profile 的 `cordis.patch.yml`；禁用/卸载优先用 Plugin Manager 的公开操作，遵守该 Host 的权限流程。
 安装的 Host 代码在进程内执行；不要把业务工具的 workspace sandbox 等同于插件代码的执行隔离。
 
-来源：[持久化插件实践](https://deepseek-harness.github.io/deepseek-harness/en/develop/practice/dynamic-cordis)、[Plugin Manager](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/boot/plugin-manager/README.md)、[内置 dsh-upgrade-plugin Skill](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/preset/agent-preset/skills/dsh-upgrade-plugin/SKILL.md)。
+来源：[持久化插件实践](https://deepseek-harness.github.io/deepseek-harness/en/develop/practice/dynamic-cordis)、[Plugin Manager](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/boot/plugin-manager/README.md)、[内置 dsh-upgrade-plugin Skill](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/preset/agent-preset/skills/dsh-upgrade-plugin/SKILL.md)。
 
 ## 跨重启业务状态：storage domain
 
@@ -190,4 +190,4 @@ domain/global/table 名和版本应按当前 spec 校验；global schema 不能�
 默认遇到损坏记录会拒绝打开；`backup-and-skip` 仅适合可丢弃派生数据，不作为权威数据的通用修复。
 版本升级不是自动迁移系统；改变 schema/layout 时按导出 spec 和 backend 版本规则设计兼容策略。
 
-来源：[Storage 参考](https://deepseek-harness.github.io/deepseek-harness/en/reference/subsystems/storage)、[DomainFacility](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/storage/storage-domain/src/index.ts)、[spec](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/storage/storage-domain/src/spec.ts)、[domain](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/storage/storage-domain/src/domain.ts)。
+来源：[Storage 参考](https://deepseek-harness.github.io/deepseek-harness/en/reference/subsystems/storage)、[DomainFacility](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/storage/storage-domain/src/index.ts)、[spec](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/storage/storage-domain/src/spec.ts)、[domain](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/storage/storage-domain/src/domain.ts)。

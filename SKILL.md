@@ -18,11 +18,11 @@ description: Use when creating, extending, debugging, reviewing, or packaging De
 
 能从现有项目得知的信息直接读取。缺失信息若不影响进展，写明假设继续；只有会改变接口或交付物时才提问。大功能先写简短设计和测试计划；已有明确需求时直接在授权范围内完成。
 
-先核对目标安装包的公开类型和实现，再查同版本官方文档。本文以发行版 **`0.3.0-rc.2`**（提交 `3c8592f5`，核查日期 `2026-12-14`）为基线。开发源码 checkout 时同时记录 commit，确保参考的内部实现与目标版本一致。发行标签、源码和 npm 版本的对应关系见[来源与版本](references/sources-and-versions.md)。
+先核对目标安装包的公开类型和实现，再查同版本官方文档。本文以发行版 **`0.3.0-rc.4`**（提交 `22a53e17`，核查日期 `2026-12-21`）为基线。开发源码 checkout 时同时记录 commit，确保参考的内部实现与目标版本一致。发行标签、源码和 npm 版本的对应关系见[来源与版本](references/sources-and-versions.md)。
 
 ### 与 DSH 内置技能及 `cordis_inspect` 的分工
 
-DSH `0.3.0-rc.2` 在 Standard、PTC、Creator 及 SDK 预设中随附了官方内置技能，Standard、Creator 与 SDK 预设同时提供只读运行时探测工具 `cordis_inspect`：
+DSH `0.3.0-rc.4` 在 Standard、PTC、Creator 及 SDK 预设中随附了官方内置技能，Standard、Creator 与 SDK 预设同时提供只读运行时探测工具 `cordis_inspect`：
 
 - **`cordis_inspect`**：在运行中的 DSH 会话内查询实时 Service 方法、事件派发模式、已挂载插件的 Config Schema、当前 Agent 可调用工具，以及通过 `{ platform: 'host', provider: 'Runtime', method: 'getVersion' }` 读取准确运行版本；可用时优先以实时探测结果核验运行时事实。
 - **`dsh-doc`**：官方只读文档引导技能，负责定位当前已安装 DSH 的源码、参考文档与随附模板（如装饰 UI、MCP bundle），不负责修改文件或 profile。
@@ -61,7 +61,7 @@ DSH `0.3.0-rc.2` 在 Standard、PTC、Creator 及 SDK 预设中随附了官方�
 
 ### 生成完整工具 bundle
 
-目标为 `0.3.0-rc.2` 时，下方命令可直接使用[随附版本文件](assets/versions.example.json)（Node 要求 `^24.22.3 || >=26.13.1`）。其他版本先复制该文件，填写目标 DSH 与依赖的已核实版本，再把 `--versions` 指向副本。脚手架把 `dsh` 写入 `engines.dsh`：DSH 兼容性检查使用 `semver.satisfies(runtime, range, { includePrerelease: true })`，因此推荐写成带预发布下界的范围（如 `^0.3.0-rc.2`，同时接受 `0.3.0-rc.2`、后续同系列 RC、`0.3.0` 及 `0.3.x` 并排除 `0.4.0`）；若写成不带预发布后缀的 `^0.3.0` 会拒绝 `0.3.0-rc.2`，而精确锁死 `0.3.0-rc.2` 会在升级到后续 RC 时被默认加载器跳过整个 bundle。单独核对 `@deepseek-ai/dsh-tools` 的发布版本：其 npm `next` 标签指向 `0.3.0-rc.2`，而 `latest` 仍停留在 `0.0.1-rc.1`，切勿直接按 `@latest` 安装或从 DSH 主包标签推断。
+目标为 `0.3.0-rc.4` 时，下方命令可直接使用[随附版本文件](assets/versions.example.json)（Node 要求 `^24.22.3 || >=26.13.1`）。其他版本先复制该文件，填写目标 DSH 与依赖的已核实版本，再把 `--versions` 指向副本。脚手架把 `dsh` 写入 `engines.dsh`：DSH 兼容性检查使用 `semver.satisfies(runtime, range, { includePrerelease: true })`，因此推荐写成带预发布下界的范围（如 `^0.3.0-rc.4`，同时接受 `0.3.0-rc.4`、后续同系列 RC、`0.3.0` 及 `0.3.x` 并排除 `0.4.0`）；若写成不带预发布后缀的 `^0.3.0` 会拒绝 `0.3.0-rc.4`，而精确锁死 `0.3.0-rc.4` 会在升级到后续 RC 时被默认加载器跳过整个 bundle。单独核对 `@deepseek-ai/dsh-tools` 的发布版本：其 npm `next` 标签指向 `0.3.0-rc.4`，而 `latest` 仍停留在 `0.0.1-rc.1`，切勿直接按 `@latest` 安装或从 DSH 主包标签推断。
 
 ```sh
 python "<skill-dir>/scripts/scaffold.py" --name dsh-greet-demo --output "./dsh-greet-demo" --versions "<skill-dir>/assets/versions.example.json"
@@ -92,8 +92,8 @@ python "<skill-dir>/scripts/audit_bundle.py" "./dsh-greet-demo" --require-built 
 
 ```sh
 python "<skill-dir>/scripts/sync_rc.py" discover --json
-python "<skill-dir>/scripts/sync_rc.py" inspect-npm --version 0.3.0-rc.2 --json
-python "<skill-dir>/scripts/sync_rc.py" diff-guides --source "<dsh-repo>" --from dsh-v0.3.0-rc.1 --to dsh-v0.3.0-rc.2
+python "<skill-dir>/scripts/sync_rc.py" inspect-npm --version 0.3.0-rc.4 --json
+python "<skill-dir>/scripts/sync_rc.py" diff-guides --source "<dsh-repo>" --from dsh-v0.3.0-rc.2 --to dsh-v0.3.0-rc.4
 ```
 
 `scripts/sync_rc.py` 基于 [assets/baseline.json](assets/baseline.json) 提供 `discover`（发现上游最新 `dsh-vX.Y.Z-rc.N` 标签）、`inspect-npm`（核验 npm 依赖版本与 dist-tag 陷阱）、`diff-guides`（汇总升级指南与核心接口变更并映射受影响的参考文档）以及 `apply-versions`（预览或原子更新基线与版本示例）。完整五阶段更新与验证 SOP 见 [rc-release-workflow.md](references/rc-release-workflow.md)。
@@ -117,6 +117,7 @@ python "<skill-dir>/scripts/sync_rc.py" diff-guides --source "<dsh-repo>" --from
 | `ctx.tools` 不存在或插件一直等待 | `inject`、实际 provider 是否挂载、目标 profile 类型 |
 | 本地源文件找不到 | insert 相对路径是否以 patch 所在目录为基准，或绝对路径是否仍有效；源加载器是否已准备 |
 | 参数类型推导不对 | 是否误用原始 JSON Schema；是否在字段声明 `required: true` |
+| 插件已挂载，调用却返回 `UNKNOWN_TOOL` | 核对当前 Agent 的预设、最近的 Native 根 `config.allow` 和本步工具快照。内置 Chat 仅允许可用的 `web_search`、`web_fetch`，用 Standard 新建会话验证自定义工具。见[工具可见性](references/tools.md#native-allow) |
 | 工具返回失败或 PTC 得到错误值 | `execute` 的规范值是否符合 output schema；是否错误返回工具结果 envelope |
 | 热重载重复监听/连接 | 注册是否属于当前 ctx；原生资源是否有 effect disposer |
 | 安装后缺少 lib | 是否先构建并检查 tarball；Git 包是否有自包含构建 |
