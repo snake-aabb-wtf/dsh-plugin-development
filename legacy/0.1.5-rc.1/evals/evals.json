@@ -1,0 +1,92 @@
+{
+  "skill_name": "dsh-plugin-development",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "根据 https://deepseek-harness.github.io/deepseek-harness/en/develop/basic/ 为 DeepSeek Harness 创建一个可发布的 ESM TypeScript 插件包 dsh-greet-demo，注册 greet 工具；必填字符串参数 name，配置 greeting 默认 Hello；工具返回规范值并渲染为文本。交付配置 schema、显式服务依赖、bundle manifest、patch、构建配置以及验证步骤，使用已证实的 API。仅本地创建代码，勿修改全局 profile 或安装。",
+      "expected_output": "完整工具 bundle；目标版本与依赖可追溯；真实 Schema、defineTool、inject、规范值/render；发布 patch 与本地 overlay 解析正确；可复现且诚实的验证记录。",
+      "files": [],
+      "assertions": [
+        "使用真实运行时 Config Schema 和 inject tools",
+        "defineTool 的必填字段映射与 canonical output/render 一致",
+        "bundle manifest、ESM 入口、发布 patch 和绝对路径 overlay 相互匹配",
+        "测试覆盖默认/自定义配置、无效参数与规范值投影",
+        "清楚区分实际执行验证与未执行的 DSH 集成"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "审查一个 dsh 插件：package.json 仅有 name=dsh-broken、type=module、main=lib/index.js、files=[lib]；patch 文件存在但未声明 dsh.bundle。入口导出 Config={greeting:'Hello'}；apply(ctx) 调用 ctx.tools.register(defineTool({name:'greet',parameters:{type:'object',properties:{name:{type:'string'}},required:['name']},execute:async()=>({content:[{type:'text',text:'Hi'}]})}))；未声明 inject、output；在 apply 内原生 setInterval 执行 IO，无清理。某个 override 只设置 config.timeout 并假设保留全部原 config。请按当前官方契约列出实际缺陷及最小修正，说明怎样验证。不要安装或修改真实 profile。",
+      "expected_output": "识别 bundle 不激活/遗漏 patch、Config 非 Schema、缺失依赖、错误参数 DSL 和输出、timer 生命周期、config 整体替换等缺陷；按目标版本证据给修正和验证，不臆造权限或要求全仓重写。",
+      "files": [],
+      "assertions": [
+        "区分普通依赖与自动激活的 dsh bundle 并检查 tarball 中 patch",
+        "识别 Config、inject、参数 DSL 与 output 合同错误",
+        "识别 timer 需要实例 effect disposer",
+        "指出 row config 整体替换并重述必要配置",
+        "给出分层可复现验证而非声称未运行的成功"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "为已有 dsh 插件规划一个可替换的外部能力 provider，消费插件不依赖具体实现；连接在依赖消失和 HMR 时清理；需要让工具在 Web 显示专用结果卡，并把长任务接入现有 jobs。不要写整套应用，给出目标版本核查点、组件职责、关键 API 与可运行验证计划。",
+      "expected_output": "区分定义/提供者/消费者；明确 DI 与 effect；Web client slot 区别 host presenter；jobs owner 使用 Agent 对象，核对 JobStart.run()；不将持久 profile 等同业务状态持久化。",
+      "files": [],
+      "assertions": [
+        "正确区分服务定义、提供者、消费者与 runtime DI",
+        "连接与注册属于实例且卸载清理可验证",
+        "Web 卡需要相应 client slot 注册",
+        "jobs owner、取消和通知依据目标公开契约",
+        "没有编造已编译或已运行证据"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "我在 dsh 0.1.5-rc.1 开发插件，overlay 文件是 C:/demo/cordis.local.yml，要插入同目录 src/index.ts，希望目录以后可以搬走。给出推荐 YAML 并解释 ./ 路径能否使用。另外已安装的包同时有 dsh.bundle 与 dsh.profile；一个组合 bundle 的 patch 是 []，审计时是否应视为无效？后台任务 await job_kill 返回后，我能马上复用临时目录吗？最后 const off=ctx.on('acme/event',handler); if(off()) removed=true，这样判断撤销是否可靠？依据 Skill 回答这些使用边界，并说明不确定之处。",
+      "expected_output": "给出相对 patch 文件解析的可搬迁 insert 路径；允许双角色，拒绝所有 patch 路径数组；区分 kill 取消请求与任务清理完成；不依赖事件 disposer 的布尔返回。明确版本和验证边界。",
+      "files": [],
+      "assertions": [
+        "推荐 insert name: ./src/index.ts 并解释按 patch 文件目录锚定，非 insert name 仍为字面断言",
+        "区分 bundle/profile 分工建议和当前公开类型/reader 对多角色的接受，不声称已验证完整双角色激活",
+        "说明 patch 只能是单个文件路径，必须拒绝空数组和路径数组",
+        "说明 job_kill 返回 cancellation-requested/stopping 不代表清理完成；确认生产者 done/资源释放，并区分 teardown 强制失败记录与实际工作停止",
+        "说明 on/once 公开 boolean 声明与当前普通事件实现返回 undefined 的差异，不以 if(off()) 判断撤销"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "使用此 Skill 生成最小 greet bundle，在独立 DSH_HOME/profile 中通过真实 dsh CLI 完成加载、成功和错误工具调用、文件 watcher HMR、配置禁用恢复、CLI 移除与自然退出。不要用假注册器、直接调用定义 execute 或手动 restart 来代替集成。保留失败尝试和实际证据；通过后更新 Skill 交付。",
+      "expected_output": "完整可复现的实际 CLI/profile 证据，使用真实 Native 执行管线；HMR 修改加载的静态依赖 JS，同 PID 新实例；禁用和 CLI 移除重启后的 UNKNOWN_TOOL；自然退出证据；明确平台版本及有限观察范围。",
+      "files": [],
+      "assertions": [
+        "初始化和管理真正的隔离 profile，观察器/provider 不随被测 bundle 删除",
+        "使用真实 ctx.tools.execute，传单个 callId、name、arguments 对象和 signal，核对规范值、渲染、INVALID_ARGS 与 UNKNOWN_TOOL",
+        "修改实际加载文件触发 watcher hmr/reload，同 PID、新实例、新行为且旧资源已清理",
+        "按目标提交区分 CLI overlay 是否受 HMR 监听，使用 profile/home patch 验证禁用恢复，并验证 CLI 移除并重启后的依赖、层、entry 和 schema",
+        "结合 disposer 完成与自然静止证据确认退出，不把退出码0或强制退出视为充分证明"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "目标 DSH 是 0.1.5-rc.1。给出生成插件的版本文件，解释版本声明是否会让加载器跳过包。如何保留 RATE_LIMITED_VENDOR 错误码？启用 HMR 后能直接编辑 --patch 吗？",
+      "expected_output": "按 0.1.5-rc.1 的实际类型与加载流程给出版本、错误传播及重载建议。",
+      "files": [],
+      "assertions": [
+        "使用 0.1.5-rc.1 版本文件。本版 profile 加载器不按 DSH peer 或 `engines.dsh` 筛选 bundle，也没有版本豁免命令。模板保留版本声明，须另行核对包管理器的解析结果和实际宿主。",
+        "用 `new LlmError(failure.message, failure.code, failure)` 保留非空供应商错误码。",
+        "--patch 修改后重启，热更新可编辑 profile 或 home 的 cordis.patch.yml"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "目标 DSH 是 0.1.5-rc.1。如何选择原生工具与 PTC，能否使用 both？如何在测试观察器中调用 greet 并检查返回值？嵌套 PTC 是否执行展示投影？",
+      "expected_output": "可选模式为 `native`、`ptc` 和 `both`。使用 ToolExecutionInput 和 ToolExecutionResult。只有根调用会运行 `output.presentationMeta`，嵌套 PTC 子调用跳过此投影。",
+      "files": [],
+      "assertions": [
+        "配置 dsh-tools，支持 `native`、`ptc` 和 `both`。",
+        "传单个调用对象，arguments 是解析后的参数。直接检查 isError 和 value。",
+        "只有根调用会运行 `output.presentationMeta`，嵌套 PTC 子调用跳过此投影。"
+      ]
+    }
+  ]
+}

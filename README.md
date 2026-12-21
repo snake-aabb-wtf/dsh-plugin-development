@@ -20,14 +20,16 @@ git clone https://github.com/snake-aabb-wtf/dsh-plugin-development.git .agents/s
 
 ## 为旧版 DSH 开发
 
-[历史版本目录](legacy/README.md)提供 `0.2.0`、`0.2.1`、`0.2.2` 和 `0.3.0` 系列的 15 份独立 RC 快照，最早支持 `0.2.0-rc.1`。[兼容性矩阵](legacy/compatibility.json)同时覆盖当前 `0.3.0-rc.4`，可对比工具、生命周期、热重载、插件管理、LLM、界面与依赖版本。告诉 Agent 目标版本，或在 Skill 仓库根目录运行下面的命令。
+[历史版本目录](legacy/README.md)提供 21 份独立 RC 快照，最早支持 `0.1.2-rc.1`。[兼容性矩阵](legacy/compatibility.json)共收录 22 个版本，包含当前 `0.3.0-rc.4`，可对比工具、生命周期、热重载、插件管理、LLM、界面与依赖版本。告诉 Agent 目标版本，或在 Skill 仓库根目录运行下面的命令。
 
 ```sh
 python scripts/scaffold.py --target 0.3.0-rc.2 --name dsh-greet-demo --output ./dsh-greet-demo
 python legacy/0.3.0-rc.2/scripts/audit_bundle.py ./dsh-greet-demo --json
 ```
 
-`0.2.0` 与 `0.2.1` 使用 `ToolRuntime` 单次执行接口，传入解析后的参数对象。升级到 `0.2.2` 时迁移至批次调用，`0.3.0` 还需检查根注册表。详见[版本边界](legacy/README.md#tool-versions)。
+已收录的 `0.1.x`、`0.2.0` 与 `0.2.1` 使用 `ToolRuntime` 单次执行接口，传入解析后的参数对象。升级到 `0.2.2` 时迁移至批次调用，`0.3.0` 还需检查根注册表。详见[版本边界](legacy/README.md#tool-versions)。
+
+`0.1.2` 和 `0.1.5` 的 bundle 只接受单个 patch 文件路径，增删 bundle 后需重启。`0.1.7` 起支持路径数组和 DSH peer 检查。
 
 `--target` 会调用相应版本自己的生成器及模板，也支持当前版本。它与手动指定的 `--versions` 互斥，未收录的版本会报错。
 

@@ -4,6 +4,12 @@
 
 | DSH | 开发入口 | 迁移说明 | 主要兼容性差异 |
 | --- | --- | --- | --- |
+| `0.1.2-rc.1` | [完整指南](0.1.2-rc.1/GUIDE.md) | [变更](0.1.2-rc.1/CHANGELOG.md) | 单路径 patch，Windows overlay 使用 `./` 相对路径 |
+| `0.1.5-rc.1` | [完整指南](0.1.5-rc.1/GUIDE.md) | [变更](0.1.5-rc.1/CHANGELOG.md) | 支持绝对路径锚定，新增 `loadProfileDirectory` |
+| `0.1.5-rc.2` | [完整指南](0.1.5-rc.2/GUIDE.md) | [变更](0.1.5-rc.2/CHANGELOG.md) | 核对 ^ 范围解析结果，增删 bundle 后重启 |
+| `0.1.5-rc.3` | [完整指南](0.1.5-rc.3/GUIDE.md) | [变更](0.1.5-rc.3/CHANGELOG.md) | CLI 固定 Cordis 4.0.2 与 Schemastery 3.18.2 |
+| `0.1.7-rc.1` | [完整指南](0.1.7-rc.1/GUIDE.md) | [变更](0.1.7-rc.1/CHANGELOG.md) | 支持 patch 数组、peer 检查和 bundle 列表热更新，跳过原因写 stderr |
+| `0.1.7-rc.2` | [完整指南](0.1.7-rc.2/GUIDE.md) | [变更](0.1.7-rc.2/CHANGELOG.md) | 增加 `skippedBundles`，由启动器报告跳过原因 |
 | `0.2.0-rc.1` | [完整指南](0.2.0-rc.1/GUIDE.md) | [变更](0.2.0-rc.1/CHANGELOG.md) | `mode: both` 可用，按 DSH peer 判断兼容性 |
 | `0.2.0-rc.2` | [完整指南](0.2.0-rc.2/GUIDE.md) | [变更](0.2.0-rc.2/CHANGELOG.md) | CLI 支持宿主传入包管理器，仍按 peer 检查 |
 | `0.2.1-rc.1` | [完整指南](0.2.1-rc.1/GUIDE.md) | [变更](0.2.1-rc.1/CHANGELOG.md) | `mode` 限 native / ptc，优先检查 `engines.dsh` |
@@ -25,11 +31,13 @@
 
 | 系列 | `ctx.tools.execute` 输入与结果 | 工具组合 |
 | --- | --- | --- |
-| `0.2.0`、`0.2.1` | 单个 `ToolExecutionInput`，`arguments` 传对象，直接读取 `result.value` | `dsh-tools` 内置 Native 和 PTC，`mode` 默认 `native`。仅 `0.2.0` 还支持 `both` |
+| `0.1.x`（已收录 RC）、`0.2.0`、`0.2.1` | 单个 `ToolExecutionInput`，`arguments` 传对象，直接读取 `result.value` | `dsh-tools` 内置 Native 和 PTC，`mode` 默认 `native`。`0.1.x` 和 `0.2.0` 还支持 `both` |
 | `0.2.2` | `ToolBatchInput`，`calls` 中的 `arguments` 传 JSON 字符串，读取 `results[i].result` | `tool-executor-native` 或 `tool-executor-ptc` |
 | `0.3.0` | 同样采用批次 | `tool-registry-native` 或 `tool-registry-ptc` |
 
-`0.2.0` 的加载器只检查 DSH 的 peer 范围。`0.2.1` 起，存在 `engines.dsh` 时以它为准。CLI 包未声明 Node 范围的早期版本采用上游同标签根清单中的范围。源码契约测试工具另需支持模块钩子的 Node 版本。
+`0.1.2` 和 `0.1.5` 的 profile 只接受单个 patch 路径，不做 DSH 版本筛选。`patchReload: live` 监听 profile 和 home 的用户 patch，增删 bundle 后需重启。后台任务用 `JobStart.owner = exec.agent`，PTC 使用 `ctx.codeRuntime`。
+
+`0.1.7` 起支持有序 patch 数组，`dsh-hmr` 可监听 bundle 列表，后台任务用 `JobSpec.owner = exec.agent.id`，PTC 使用 `ctx.ptcRuntime`。`0.1.7` 和 `0.2.0` 的加载器只检查 DSH 的 peer 范围。`0.2.1` 起，存在 `engines.dsh` 时以它为准。CLI 包未声明 Node 范围的早期版本采用上游同标签根清单中的范围。源码契约测试工具另需支持模块钩子的 Node 版本。
 
 ## 查询兼容性矩阵
 
@@ -44,10 +52,11 @@ python -c "import json, pathlib; rows=json.loads(pathlib.Path('legacy/compatibil
 | 字段 | 适用范围 |
 | --- | --- |
 | `scaffoldVersions` | 与对应快照的 `assets/versions.example.json` 一致。范围表示声明值，实际解析版本以锁文件为准。 |
-| `tools` | Native 与 PTC 包、注册方法、`defineTool`、执行身份、guard、后台任务及调用限制。`nestedPresentationMeta` 表示嵌套 PTC 子调用是否会执行 `output.presentationMeta`，在 `0.2.0` 中为 `false`，从 `0.2.1` 开始为 `true`。`rootMethod: null` 表示工具服务内置调度。`toolsConfigModes` 只列 `dsh-tools` 自身的 `mode` 选项，空数组表示不使用该字段。`bashExecutionRequiresDescription` 只描述内置一次性 Bash 的执行校验。 |
+| `tools` | Native 与 PTC 包、注册方法、`defineTool`、执行身份、guard、后台任务及调用限制。`nestedPresentationMeta` 表示嵌套 PTC 子调用是否会执行 `output.presentationMeta`，在已收录的 `0.1.x` 和 `0.2.0` 中为 `false`，从 `0.2.1` 开始为 `true`。`rootMethod: null` 表示工具服务内置调度。`toolsConfigModes` 只列 `dsh-tools` 自身的 `mode` 选项，空数组表示不使用该字段。`jobOwner` 和 `jobHandle` 描述 owner 类型及 `run` 是否接收句柄。`projectContent` 标识该投影钩子。`integratedPtcService` 表示内置调度使用的服务名，独立调度时为 `null`。`bashExecutionRequiresDescription` 只描述内置一次性 Bash 的执行校验。 |
 | `cordis` | effect、异步释放和 `emit` 的同步错误行为。`fail-fast` 表示同步抛错会中断派发，`AggregateError` 表示派发后再汇总错误。 |
-| `hmr` | 启用 HMR 后可监听的输入。`cliPatch` 专指运行期间编辑 `--patch` 文件，所有收录版本均可在启动时读取该文件。 |
-| `plugins` | CLI 常用子命令、版本判定、平台、管理器字段及随附技能。`bundleInfoField: null` 表示没有 `updatable` 或 `update`。`bundlePlatforms` 标识加载器是否检查 bundle 平台清单。`llm` 记录错误构造和 DeepSeek 流式拒答分类。 |
+| `hmr` | `package` 是热重载插件包，`bundleList` 表示能否监听 profile 的 bundle 列表。`cliPatch` 专指运行期间编辑 `--patch` 文件，所有收录版本均可在启动时读取该文件。 |
+| `plugins` | CLI 常用子命令、版本判定、平台、管理器字段及随附技能。`bundleInfoField: null` 表示没有 `updatable` 或 `update`。`bundlePlatforms` 标识加载器是否检查 bundle 平台清单。`pluginManager` 表示是否提供独立管理器，`bundlePatchArray` 表示是否支持路径数组，`skippedBundles` 表示返回对象是否有跳过清单。`versionCheck` 取值为 `none`、`peers` 或 `engines-or-peers`。未做版本检查时 `includePrerelease` 为 `null`。 |
+| `llm` | 记录错误构造和 DeepSeek 流式拒答分类。`toolHistory` 标识生成选项能否传入工具历史。`deepseekRefusal: null` 表示早期 Chat Completions 使用 `finish_reason`，没有 Messages 的 `delta.stop_reason`。 |
 | `client` | 侧栏、工作区扩展点和阻塞提问超时。`webChatAllow` 为 Web 内置 Chat 的显式允许列表，`null` 表示未发现此列表，不能据此推断工具全部可用。 |
 | `baseSearchProvider`、`builtInCua` | `null` 分别表示基础组合没有固定搜索提供方、该版本未采用内置 CUA 迁移机制。开关值是配置默认值，用户覆盖与平台限制仍然有效。 |
 

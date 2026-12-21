@@ -34,6 +34,7 @@ class LegacyTests(unittest.TestCase):
 
     def test_complete_independent_snapshots(self):
         expected = {f"{series}-rc.{i}" for series, count in (
+            ("0.1.2", 1), ("0.1.5", 3), ("0.1.7", 2),
             ("0.2.0", 2), ("0.2.1", 5), ("0.2.2", 5), ("0.3.0", 3)
         ) for i in range(1, count + 1)}
         self.assertTrue(expected <= self.versions.keys())
@@ -88,7 +89,7 @@ class LegacyTests(unittest.TestCase):
 
     def test_single_call_runtime_and_transition_to_batches(self):
         rows = read(LEGACY / "compatibility.json")["versions"]
-        for series, count in (("0.2.0", 2), ("0.2.1", 5)):
+        for series, count in (("0.1.2", 1), ("0.1.5", 3), ("0.1.7", 2), ("0.2.0", 2), ("0.2.1", 5)):
             for rc in range(1, count + 1):
                 version = f"{series}-rc.{rc}"
                 with self.subTest(version=version):
@@ -99,7 +100,7 @@ class LegacyTests(unittest.TestCase):
                     self.assertEqual(tools["ptcPackage"], tools["nativePackage"])
                     self.assertIsNone(tools["rootMethod"])
                     self.assertFalse(tools["registrationWhen"])
-                    modes = ["native", "ptc"] + (["both"] if series == "0.2.0" else [])
+                    modes = ["native", "ptc"] + (["both"] if series != "0.2.1" else [])
                     self.assertEqual(tools["toolsConfigModes"], modes)
                     self.assertEqual(tools["nestedPresentationMeta"], series == "0.2.1")
                     self.assertEqual(plugins["enginesDshPrecedence"], series == "0.2.1")
@@ -109,6 +110,32 @@ class LegacyTests(unittest.TestCase):
         self.assertEqual(batch["tools"]["executeInput"], "ToolBatchInput")
         self.assertEqual(batch["tools"]["toolsConfigModes"], [])
         self.assertTrue(batch["plugins"]["bundlePlatforms"])
+
+    def test_early_profiles_and_jobs(self):
+        rows = read(LEGACY / "compatibility.json")["versions"]
+        for version in ("0.1.2-rc.1", "0.1.5-rc.1", "0.1.5-rc.2", "0.1.5-rc.3",
+                        "0.1.7-rc.1", "0.1.7-rc.2"):
+            with self.subTest(version=version):
+                managed = version.startswith("0.1.7")
+                row = rows[version]
+                plugins, hmr, tools = row["plugins"], row["hmr"], row["tools"]
+                self.assertEqual(plugins["versionCheck"], "peers" if managed else "none")
+                self.assertIs(plugins["includePrerelease"], True if managed else None)
+                self.assertIs(plugins["pluginManager"], managed)
+                self.assertIs(plugins["bundlePatchArray"], managed)
+                self.assertIs(plugins["skippedBundles"], version == "0.1.7-rc.2")
+                self.assertIs("allow-version" in plugins["cli"], managed)
+                self.assertIs(hmr["bundleList"], managed)
+                self.assertFalse(hmr["cliPatch"])
+                package = "dsh-hmr" if managed else "cordis-plugin-hmr"
+                self.assertEqual(hmr["package"], "@deepseek-ai/" + package)
+                self.assertEqual(tools["jobOwner"], "SessionId" if managed else "Agent")
+                self.assertIs(tools["jobHandle"], managed)
+                self.assertEqual(tools["integratedPtcService"], "ptcRuntime" if managed else "codeRuntime")
+                self.assertIs(tools["projectContent"], managed)
+                self.assertIs(row["llm"]["toolHistory"], version == "0.1.7-rc.2")
+                self.assertEqual(row["llm"]["deepseekRefusal"], "MALFORMED_RESPONSE" if managed else None)
+        self.assertEqual(rows["0.2.1-rc.1"]["plugins"]["versionCheck"], "engines-or-peers")
 
     def test_release_boundaries(self):
         rows = read(LEGACY / "compatibility.json")["versions"]

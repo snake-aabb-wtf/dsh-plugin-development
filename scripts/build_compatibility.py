@@ -23,12 +23,12 @@ FILES = {
     "dsl": "packages/core/tools/src/schema.ts",
     "events": "vendor/cordis/src/events.ts",
     "fiber": "vendor/cordis/src/fiber.ts",
-    "hmr": "packages/boot/hmr/src/index.ts",
-    "compat": "packages/boot/app-boot/src/plugin-compatibility.ts",
-    "manager": "packages/boot/plugin-manager/src/types.ts",
+    "jobTypes": "packages/jobs/jobs/src/types.ts",
+    "boot": "apps/cli/src/profile-boot.ts",
     "profile": "packages/boot/app-boot/src/profile.ts",
     "cli": "apps/cli/src/plugin.ts",
     "llm": "packages/llm/llm/src/index.ts",
+    "llmTypes": "packages/llm/llm/src/types.ts",
     "deepseek": "packages/llm/llm-deepseek/src/translate.ts",
     "bash": "packages/shell/tool-bash/src/index.ts",
     "base": "packages/bundle/base/cordis.patch.yml",
@@ -37,6 +37,10 @@ FILES = {
     "questions": "packages/interaction/user-questions/src/index.ts",
 }
 OPTIONAL = {
+    "hmr": "packages/boot/hmr/src/index.ts",
+    "vendorHmr": "vendor/hmr/src/index.ts",
+    "compat": "packages/boot/app-boot/src/plugin-compatibility.ts",
+    "manager": "packages/boot/plugin-manager/src/types.ts",
     "contracts": "packages/core/tools/src/contracts.ts",
     "pipeline": "packages/core/tools/src/pipeline.ts",
     "platform": "packages/boot/app-boot/src/bundle-platform.ts",
@@ -89,6 +93,7 @@ def capabilities(s: dict[str, str]) -> dict:
 
     single = variant("tools", "execute(exec: ToolExecutionInput)", "execute(input: ToolBatchInput)")
     modes = []
+    integrated_ptc = None
     if single:
         # In early releases ToolRuntime implements both presentations in dsh-tools.
         require("tools", "export class ToolRuntime", "presentAs(mode:", "maxParallelSubCalls:")
@@ -102,6 +107,8 @@ def capabilities(s: dict[str, str]) -> dict:
         native = ptc = "@deepseek-ai/dsh-tools"
         root_method = None
         ptc_config = s["tools"]
+        code_runtime = variant("tools", "this.ctx.get('codeRuntime')", "this.ctx.get('ptcRuntime')")
+        integrated_ptc = "codeRuntime" if code_runtime else "ptcRuntime"
     else:
         registry = variant("tools", "setRoot(registry:", "setExecutor(executor:")
         kind = "registry" if registry else "executor"
@@ -123,13 +130,30 @@ def capabilities(s: dict[str, str]) -> dict:
     if not aggregate:
         variant("events", "this.dispatch('emit', args).map(cb => cb(...args))",
                 "for (const callback of callbacks) Reflect.apply")
-    require("hmr", "profile.patchPath", "join(profile.home, PROFILE_PATCH_FILENAME)", "hmr/reload")
-    require("cli", "runPluginCommand", "'allow-version'", "'version-exemptions'", "'revoke-version'")
-    require("compat", "includePrerelease: true", "peerDependencies")
-    engines = "Object.hasOwn(engines, 'dsh')" in s["compat"]
-    if not engines:
-        require("compat", "if (!Object.hasOwn(fields, 'peerDependencies')) return undefined")
-    require("manager", "export interface BundleInfo")
+    managed = bool(s["manager"])
+    commands = ["add", "remove"]
+    engines = False
+    if managed:
+        require("hmr", "profile.patchPath", "join(profile.home, PROFILE_PATCH_FILENAME)", "hmr/reload",
+                "manifestPath", "watchConfig(manifestPath")
+        require("cli", "runPluginCommand", "'allow-version'", "'version-exemptions'", "'revoke-version'")
+        commands.extend(["allow-version", "version-exemptions", "revoke-version"])
+        require("compat", "includePrerelease: true", "peerDependencies")
+        engines = "Object.hasOwn(engines, 'dsh')" in s["compat"]
+        if not engines:
+            require("compat", "if (!Object.hasOwn(fields, 'peerDependencies')) return undefined")
+        require("manager", "export interface BundleInfo")
+        require("profile", "bundlePatchFiles(", "bundlePatchPaths(", "evaluatePluginCompatibility(")
+    else:
+        if not single or s["compat"] or s["hmr"]:
+            raise ValueError("review unmanaged profile loader")
+        require("cli", "function runPlugin(", "spawnSync('pnpm'", "reconcilePlugins(before, dir)")
+        require("profile", "const patchPath = join(packageDir, declared)", "DEFAULT_PROFILE_PATCH_RELOAD")
+        require("vendorHmr", "hmr/reload", "registerConfig(")
+        require("boot", "composed.profile.patchReload === 'live'", "filename: composed.profile.patchPath",
+                "filename: homePatchPath()", "@deepseek-ai/cordis-plugin-hmr", "...composed.overlays")
+    agent_owner = variant("jobTypes", "owner?: Agent", "owner?: SessionId")
+    require("jobTypes", "run(): JobHooks" if agent_owner else "run(job: JobHandle): JobHooks")
     update_field = None
     if not single:
         update_field = "update" if variant("manager", "update?: 'registry' | 'git'", "updatable: boolean") else "updatable"
@@ -137,7 +161,12 @@ def capabilities(s: dict[str, str]) -> dict:
         raise ValueError("review early BundleInfo update fields")
     builtin = variant("llm", "constructor(message: string, code: BuiltinLlmFailureCode",
                       "constructor(message: string, code: string")
-    require("deepseek", "default: return malformed(", "MALFORMED_RESPONSE")
+    if "function mapFinishReason(" in s["deepseek"]:
+        require("deepseek", "mapFinishReason(choice.finish_reason)", "code: reason.toUpperCase()")
+        refusal = None  # Chat Completions has no Messages delta.stop_reason field.
+    else:
+        require("deepseek", "default: return malformed(", "MALFORMED_RESPONSE")
+        refusal = "CONTENT_REFUSED" if "delta.stop_reason === 'refusal'" in s["deepseek"] else "MALFORMED_RESPONSE"
     bash_optional = variant("bash", "args.description?.trim()", "args.description.trim()")
     provider = re.search(r"^\s*searchProvider:\s*(\S+)", s["base"], re.MULTILINE)
     allow = re.search(r"^\s*allow:\s*\[([^\]]*)\]", s["chat"], re.MULTILINE)
@@ -153,6 +182,7 @@ def capabilities(s: dict[str, str]) -> dict:
             "nativePackage": native,
             "ptcPackage": ptc,
             "rootMethod": root_method,
+            "integratedPtcService": integrated_ptc,
             "toolsConfigModes": modes,
             "executeInput": "ToolExecutionInput" if single else "ToolBatchInput",
             "defineTool": {"requiredField": "required: true", "executeReturns": "canonical",
@@ -165,24 +195,30 @@ def capabilities(s: dict[str, str]) -> dict:
             "nativeAllow": "allow?: string[]" in s["registry"],
             "ptcMaxSubCallsPerMinute": "maxSubCallsPerMinute:" in ptc_config,
             "nestedPresentationMeta": nested_meta,
+            "jobOwner": "Agent" if agent_owner else "SessionId",
+            "jobHandle": not agent_owner,
+            "projectContent": "projectContent?(" in s["dsl"],
             "jobError": "class JobError" in s["jobErrors"],
             "bashExecutionRequiresDescription": not bash_optional,
         },
         "cordis": {"effect": True, "asyncDispose": True,
                    "emitSyncFailure": "AggregateError" if aggregate else "fail-fast"},
         "hmr": {"moduleReload": True, "profilePatch": True, "homePatch": True,
-                "cliPatch": "profile.overlayPaths" in s["hmr"]},
+                "cliPatch": "profile.overlayPaths" in s["hmr"], "bundleList": managed,
+                "package": "@deepseek-ai/dsh-hmr" if managed else "@deepseek-ai/cordis-plugin-hmr"},
         "plugins": {
-            "cli": ["add", "remove", "allow-version", "version-exemptions", "revoke-version"],
-            "enginesDshPrecedence": engines, "includePrerelease": True,
+            "cli": commands, "bundlePatchArray": managed, "pluginManager": managed,
+            "versionCheck": "engines-or-peers" if engines else "peers" if managed else "none",
+            "skippedBundles": "skippedBundles: SkippedBundle[]" in s["profile"],
+            "enginesDshPrecedence": engines, "includePrerelease": True if managed else None,
             "bundleInfoField": update_field, "bundlePlatforms": bool(s["platform"]),
             "wslPlatform": "'wsl'" in s["platform"], "dshDoc": bool(s["doc"]),
         },
         "llm": {
             "constructorCode": "BuiltinLlmFailureCode" if builtin else "string",
             "fromFailure": "static fromFailure(" in s["llm"],
-            "deepseekRefusal": "CONTENT_REFUSED" if "delta.stop_reason === 'refusal'" in s["deepseek"]
-                                else "MALFORMED_RESPONSE",
+            "toolHistory": "toolHistory?: ToolHistory" in s["llmTypes"],
+            "deepseekRefusal": refusal,
         },
         "baseSearchProvider": provider[1] if provider else None,
         "webChatAllow": [name.strip() for name in allow[1].split(",") if name.strip()] if allow else None,

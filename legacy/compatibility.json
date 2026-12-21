@@ -2,21 +2,22 @@
   "schemaVersion": 1,
   "current": "0.3.0-rc.4",
   "versions": {
-    "0.2.0-rc.1": {
-      "releaseTag": "dsh-v0.2.0-rc.1",
-      "commit": "4878cdabd87d4041bdaff61d04c966883b9fd07a",
+    "0.1.2-rc.1": {
+      "releaseTag": "dsh-v0.1.2-rc.1",
+      "commit": "a66e4702047846cdaa10c66c9d3df3951f5ea70d",
       "scaffoldVersions": {
-        "dsh": "0.2.0-rc.1",
+        "dsh": "0.1.2-rc.1",
         "node": "^22.19.0 || >=24.0.0",
-        "@deepseek-ai/cordis": "~4.0.4",
-        "@deepseek-ai/dsh-tools": "0.2.0-rc.1",
-        "@deepseek-ai/schemastery": "~3.18.4",
+        "@deepseek-ai/cordis": "4.0.2",
+        "@deepseek-ai/dsh-tools": "0.1.2-rc.1",
+        "@deepseek-ai/schemastery": "3.18.2",
         "typescript": "6.0.3"
       },
       "tools": {
         "nativePackage": "@deepseek-ai/dsh-tools",
         "ptcPackage": "@deepseek-ai/dsh-tools",
         "rootMethod": null,
+        "integratedPtcService": "codeRuntime",
         "toolsConfigModes": [
           "native",
           "ptc",
@@ -39,6 +40,9 @@
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": false,
+        "jobOwner": "Agent",
+        "jobHandle": false,
+        "projectContent": false,
         "jobError": false,
         "bashExecutionRequiresDescription": true
       },
@@ -51,7 +55,361 @@
         "moduleReload": true,
         "profilePatch": true,
         "homePatch": true,
-        "cliPatch": false
+        "cliPatch": false,
+        "bundleList": false,
+        "package": "@deepseek-ai/cordis-plugin-hmr"
+      },
+      "plugins": {
+        "cli": [
+          "add",
+          "remove"
+        ],
+        "bundlePatchArray": false,
+        "pluginManager": false,
+        "versionCheck": "none",
+        "skippedBundles": false,
+        "enginesDshPrecedence": false,
+        "includePrerelease": null,
+        "bundleInfoField": null,
+        "bundlePlatforms": false,
+        "wslPlatform": false,
+        "dshDoc": false
+      },
+      "llm": {
+        "constructorCode": "string",
+        "fromFailure": false,
+        "toolHistory": false,
+        "deepseekRefusal": null
+      },
+      "baseSearchProvider": "deepseek-official",
+      "webChatAllow": null,
+      "builtInCua": null,
+      "client": {
+        "sidebarSessionAction": false,
+        "workspacePickerFactory": false,
+        "blockingQuestionTimeout": false
+      }
+    },
+    "0.1.5-rc.1": {
+      "releaseTag": "dsh-v0.1.5-rc.1",
+      "commit": "183f08e9c6dde7e36cd2318eaee70b0da08fb35e",
+      "scaffoldVersions": {
+        "dsh": "0.1.5-rc.1",
+        "node": "^22.19.0 || >=24.0.0",
+        "@deepseek-ai/cordis": "4.0.2",
+        "@deepseek-ai/dsh-tools": "0.1.5-rc.1",
+        "@deepseek-ai/schemastery": "3.18.2",
+        "typescript": "6.0.3"
+      },
+      "tools": {
+        "nativePackage": "@deepseek-ai/dsh-tools",
+        "ptcPackage": "@deepseek-ai/dsh-tools",
+        "rootMethod": null,
+        "integratedPtcService": "codeRuntime",
+        "toolsConfigModes": [
+          "native",
+          "ptc",
+          "both"
+        ],
+        "executeInput": "ToolExecutionInput",
+        "defineTool": {
+          "requiredField": "required: true",
+          "executeReturns": "canonical",
+          "output": [
+            "schema",
+            "render"
+          ]
+        },
+        "parent": "ToolExecutionToken",
+        "registrationWhen": false,
+        "structuredGuardDenial": false,
+        "postBlockInfo": false,
+        "contextUnavailableError": false,
+        "nativeAllow": false,
+        "ptcMaxSubCallsPerMinute": false,
+        "nestedPresentationMeta": false,
+        "jobOwner": "Agent",
+        "jobHandle": false,
+        "projectContent": false,
+        "jobError": false,
+        "bashExecutionRequiresDescription": true
+      },
+      "cordis": {
+        "effect": true,
+        "asyncDispose": true,
+        "emitSyncFailure": "fail-fast"
+      },
+      "hmr": {
+        "moduleReload": true,
+        "profilePatch": true,
+        "homePatch": true,
+        "cliPatch": false,
+        "bundleList": false,
+        "package": "@deepseek-ai/cordis-plugin-hmr"
+      },
+      "plugins": {
+        "cli": [
+          "add",
+          "remove"
+        ],
+        "bundlePatchArray": false,
+        "pluginManager": false,
+        "versionCheck": "none",
+        "skippedBundles": false,
+        "enginesDshPrecedence": false,
+        "includePrerelease": null,
+        "bundleInfoField": null,
+        "bundlePlatforms": false,
+        "wslPlatform": false,
+        "dshDoc": false
+      },
+      "llm": {
+        "constructorCode": "string",
+        "fromFailure": false,
+        "toolHistory": false,
+        "deepseekRefusal": null
+      },
+      "baseSearchProvider": "deepseek-official",
+      "webChatAllow": null,
+      "builtInCua": null,
+      "client": {
+        "sidebarSessionAction": false,
+        "workspacePickerFactory": false,
+        "blockingQuestionTimeout": false
+      }
+    },
+    "0.1.5-rc.2": {
+      "releaseTag": "dsh-v0.1.5-rc.2",
+      "commit": "fb2c4b9e698e30edb738bca4cf0618587db7d203",
+      "scaffoldVersions": {
+        "dsh": "0.1.5-rc.2",
+        "node": "^22.19.0 || >=24.0.0",
+        "@deepseek-ai/cordis": "4.0.2",
+        "@deepseek-ai/dsh-tools": "0.1.5-rc.2",
+        "@deepseek-ai/schemastery": "3.18.2",
+        "typescript": "6.0.3"
+      },
+      "tools": {
+        "nativePackage": "@deepseek-ai/dsh-tools",
+        "ptcPackage": "@deepseek-ai/dsh-tools",
+        "rootMethod": null,
+        "integratedPtcService": "codeRuntime",
+        "toolsConfigModes": [
+          "native",
+          "ptc",
+          "both"
+        ],
+        "executeInput": "ToolExecutionInput",
+        "defineTool": {
+          "requiredField": "required: true",
+          "executeReturns": "canonical",
+          "output": [
+            "schema",
+            "render"
+          ]
+        },
+        "parent": "ToolExecutionToken",
+        "registrationWhen": false,
+        "structuredGuardDenial": false,
+        "postBlockInfo": false,
+        "contextUnavailableError": false,
+        "nativeAllow": false,
+        "ptcMaxSubCallsPerMinute": false,
+        "nestedPresentationMeta": false,
+        "jobOwner": "Agent",
+        "jobHandle": false,
+        "projectContent": false,
+        "jobError": false,
+        "bashExecutionRequiresDescription": true
+      },
+      "cordis": {
+        "effect": true,
+        "asyncDispose": true,
+        "emitSyncFailure": "fail-fast"
+      },
+      "hmr": {
+        "moduleReload": true,
+        "profilePatch": true,
+        "homePatch": true,
+        "cliPatch": false,
+        "bundleList": false,
+        "package": "@deepseek-ai/cordis-plugin-hmr"
+      },
+      "plugins": {
+        "cli": [
+          "add",
+          "remove"
+        ],
+        "bundlePatchArray": false,
+        "pluginManager": false,
+        "versionCheck": "none",
+        "skippedBundles": false,
+        "enginesDshPrecedence": false,
+        "includePrerelease": null,
+        "bundleInfoField": null,
+        "bundlePlatforms": false,
+        "wslPlatform": false,
+        "dshDoc": false
+      },
+      "llm": {
+        "constructorCode": "string",
+        "fromFailure": false,
+        "toolHistory": false,
+        "deepseekRefusal": null
+      },
+      "baseSearchProvider": "deepseek-official",
+      "webChatAllow": null,
+      "builtInCua": null,
+      "client": {
+        "sidebarSessionAction": false,
+        "workspacePickerFactory": false,
+        "blockingQuestionTimeout": false
+      }
+    },
+    "0.1.5-rc.3": {
+      "releaseTag": "dsh-v0.1.5-rc.3",
+      "commit": "a4c74a91e06b00fe0b0937bde982170c526cc842",
+      "scaffoldVersions": {
+        "dsh": "0.1.5-rc.3",
+        "node": "^22.19.0 || >=24.0.0",
+        "@deepseek-ai/cordis": "4.0.2",
+        "@deepseek-ai/dsh-tools": "0.1.5-rc.3",
+        "@deepseek-ai/schemastery": "3.18.2",
+        "typescript": "6.0.3"
+      },
+      "tools": {
+        "nativePackage": "@deepseek-ai/dsh-tools",
+        "ptcPackage": "@deepseek-ai/dsh-tools",
+        "rootMethod": null,
+        "integratedPtcService": "codeRuntime",
+        "toolsConfigModes": [
+          "native",
+          "ptc",
+          "both"
+        ],
+        "executeInput": "ToolExecutionInput",
+        "defineTool": {
+          "requiredField": "required: true",
+          "executeReturns": "canonical",
+          "output": [
+            "schema",
+            "render"
+          ]
+        },
+        "parent": "ToolExecutionToken",
+        "registrationWhen": false,
+        "structuredGuardDenial": false,
+        "postBlockInfo": false,
+        "contextUnavailableError": false,
+        "nativeAllow": false,
+        "ptcMaxSubCallsPerMinute": false,
+        "nestedPresentationMeta": false,
+        "jobOwner": "Agent",
+        "jobHandle": false,
+        "projectContent": false,
+        "jobError": false,
+        "bashExecutionRequiresDescription": true
+      },
+      "cordis": {
+        "effect": true,
+        "asyncDispose": true,
+        "emitSyncFailure": "fail-fast"
+      },
+      "hmr": {
+        "moduleReload": true,
+        "profilePatch": true,
+        "homePatch": true,
+        "cliPatch": false,
+        "bundleList": false,
+        "package": "@deepseek-ai/cordis-plugin-hmr"
+      },
+      "plugins": {
+        "cli": [
+          "add",
+          "remove"
+        ],
+        "bundlePatchArray": false,
+        "pluginManager": false,
+        "versionCheck": "none",
+        "skippedBundles": false,
+        "enginesDshPrecedence": false,
+        "includePrerelease": null,
+        "bundleInfoField": null,
+        "bundlePlatforms": false,
+        "wslPlatform": false,
+        "dshDoc": false
+      },
+      "llm": {
+        "constructorCode": "string",
+        "fromFailure": false,
+        "toolHistory": false,
+        "deepseekRefusal": null
+      },
+      "baseSearchProvider": "deepseek-official",
+      "webChatAllow": null,
+      "builtInCua": null,
+      "client": {
+        "sidebarSessionAction": false,
+        "workspacePickerFactory": false,
+        "blockingQuestionTimeout": false
+      }
+    },
+    "0.1.7-rc.1": {
+      "releaseTag": "dsh-v0.1.7-rc.1",
+      "commit": "46a7f68b0922371ce7144b668b90e377d8e799f4",
+      "scaffoldVersions": {
+        "dsh": "0.1.7-rc.1",
+        "node": "^22.19.0 || >=24.0.0",
+        "@deepseek-ai/cordis": "~4.0.4",
+        "@deepseek-ai/dsh-tools": "0.1.7-rc.1",
+        "@deepseek-ai/schemastery": "~3.18.4",
+        "typescript": "6.0.3"
+      },
+      "tools": {
+        "nativePackage": "@deepseek-ai/dsh-tools",
+        "ptcPackage": "@deepseek-ai/dsh-tools",
+        "rootMethod": null,
+        "integratedPtcService": "ptcRuntime",
+        "toolsConfigModes": [
+          "native",
+          "ptc",
+          "both"
+        ],
+        "executeInput": "ToolExecutionInput",
+        "defineTool": {
+          "requiredField": "required: true",
+          "executeReturns": "canonical",
+          "output": [
+            "schema",
+            "render"
+          ]
+        },
+        "parent": "ToolExecutionToken",
+        "registrationWhen": false,
+        "structuredGuardDenial": false,
+        "postBlockInfo": false,
+        "contextUnavailableError": false,
+        "nativeAllow": false,
+        "ptcMaxSubCallsPerMinute": false,
+        "nestedPresentationMeta": false,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
+        "jobError": false,
+        "bashExecutionRequiresDescription": true
+      },
+      "cordis": {
+        "effect": true,
+        "asyncDispose": true,
+        "emitSyncFailure": "fail-fast"
+      },
+      "hmr": {
+        "moduleReload": true,
+        "profilePatch": true,
+        "homePatch": true,
+        "cliPatch": false,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
       },
       "plugins": {
         "cli": [
@@ -61,6 +419,10 @@
           "version-exemptions",
           "revoke-version"
         ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "peers",
+        "skippedBundles": false,
         "enginesDshPrecedence": false,
         "includePrerelease": true,
         "bundleInfoField": null,
@@ -71,6 +433,189 @@
       "llm": {
         "constructorCode": "string",
         "fromFailure": false,
+        "toolHistory": false,
+        "deepseekRefusal": "MALFORMED_RESPONSE"
+      },
+      "baseSearchProvider": "deepseek-official",
+      "webChatAllow": null,
+      "builtInCua": null,
+      "client": {
+        "sidebarSessionAction": false,
+        "workspacePickerFactory": false,
+        "blockingQuestionTimeout": false
+      }
+    },
+    "0.1.7-rc.2": {
+      "releaseTag": "dsh-v0.1.7-rc.2",
+      "commit": "477b4f420553e8a52c2fbccc464d7561b239c443",
+      "scaffoldVersions": {
+        "dsh": "0.1.7-rc.2",
+        "node": "^22.19.0 || >=24.0.0",
+        "@deepseek-ai/cordis": "~4.0.4",
+        "@deepseek-ai/dsh-tools": "0.1.7-rc.2",
+        "@deepseek-ai/schemastery": "~3.18.4",
+        "typescript": "6.0.3"
+      },
+      "tools": {
+        "nativePackage": "@deepseek-ai/dsh-tools",
+        "ptcPackage": "@deepseek-ai/dsh-tools",
+        "rootMethod": null,
+        "integratedPtcService": "ptcRuntime",
+        "toolsConfigModes": [
+          "native",
+          "ptc",
+          "both"
+        ],
+        "executeInput": "ToolExecutionInput",
+        "defineTool": {
+          "requiredField": "required: true",
+          "executeReturns": "canonical",
+          "output": [
+            "schema",
+            "render"
+          ]
+        },
+        "parent": "ToolExecutionToken",
+        "registrationWhen": false,
+        "structuredGuardDenial": false,
+        "postBlockInfo": false,
+        "contextUnavailableError": false,
+        "nativeAllow": false,
+        "ptcMaxSubCallsPerMinute": false,
+        "nestedPresentationMeta": false,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
+        "jobError": false,
+        "bashExecutionRequiresDescription": true
+      },
+      "cordis": {
+        "effect": true,
+        "asyncDispose": true,
+        "emitSyncFailure": "fail-fast"
+      },
+      "hmr": {
+        "moduleReload": true,
+        "profilePatch": true,
+        "homePatch": true,
+        "cliPatch": false,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
+      },
+      "plugins": {
+        "cli": [
+          "add",
+          "remove",
+          "allow-version",
+          "version-exemptions",
+          "revoke-version"
+        ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "peers",
+        "skippedBundles": true,
+        "enginesDshPrecedence": false,
+        "includePrerelease": true,
+        "bundleInfoField": null,
+        "bundlePlatforms": false,
+        "wslPlatform": false,
+        "dshDoc": false
+      },
+      "llm": {
+        "constructorCode": "string",
+        "fromFailure": false,
+        "toolHistory": true,
+        "deepseekRefusal": "MALFORMED_RESPONSE"
+      },
+      "baseSearchProvider": "deepseek-official",
+      "webChatAllow": null,
+      "builtInCua": null,
+      "client": {
+        "sidebarSessionAction": false,
+        "workspacePickerFactory": false,
+        "blockingQuestionTimeout": false
+      }
+    },
+    "0.2.0-rc.1": {
+      "releaseTag": "dsh-v0.2.0-rc.1",
+      "commit": "4878cdabd87d4041bdaff61d04c966883b9fd07a",
+      "scaffoldVersions": {
+        "dsh": "0.2.0-rc.1",
+        "node": "^22.19.0 || >=24.0.0",
+        "@deepseek-ai/cordis": "~4.0.4",
+        "@deepseek-ai/dsh-tools": "0.2.0-rc.1",
+        "@deepseek-ai/schemastery": "~3.18.4",
+        "typescript": "6.0.3"
+      },
+      "tools": {
+        "nativePackage": "@deepseek-ai/dsh-tools",
+        "ptcPackage": "@deepseek-ai/dsh-tools",
+        "rootMethod": null,
+        "integratedPtcService": "ptcRuntime",
+        "toolsConfigModes": [
+          "native",
+          "ptc",
+          "both"
+        ],
+        "executeInput": "ToolExecutionInput",
+        "defineTool": {
+          "requiredField": "required: true",
+          "executeReturns": "canonical",
+          "output": [
+            "schema",
+            "render"
+          ]
+        },
+        "parent": "ToolExecutionToken",
+        "registrationWhen": false,
+        "structuredGuardDenial": false,
+        "postBlockInfo": false,
+        "contextUnavailableError": false,
+        "nativeAllow": false,
+        "ptcMaxSubCallsPerMinute": false,
+        "nestedPresentationMeta": false,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
+        "jobError": false,
+        "bashExecutionRequiresDescription": true
+      },
+      "cordis": {
+        "effect": true,
+        "asyncDispose": true,
+        "emitSyncFailure": "fail-fast"
+      },
+      "hmr": {
+        "moduleReload": true,
+        "profilePatch": true,
+        "homePatch": true,
+        "cliPatch": false,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
+      },
+      "plugins": {
+        "cli": [
+          "add",
+          "remove",
+          "allow-version",
+          "version-exemptions",
+          "revoke-version"
+        ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "peers",
+        "skippedBundles": true,
+        "enginesDshPrecedence": false,
+        "includePrerelease": true,
+        "bundleInfoField": null,
+        "bundlePlatforms": false,
+        "wslPlatform": false,
+        "dshDoc": false
+      },
+      "llm": {
+        "constructorCode": "string",
+        "fromFailure": false,
+        "toolHistory": true,
         "deepseekRefusal": "MALFORMED_RESPONSE"
       },
       "baseSearchProvider": "deepseek-official",
@@ -97,6 +642,7 @@
         "nativePackage": "@deepseek-ai/dsh-tools",
         "ptcPackage": "@deepseek-ai/dsh-tools",
         "rootMethod": null,
+        "integratedPtcService": "ptcRuntime",
         "toolsConfigModes": [
           "native",
           "ptc",
@@ -119,6 +665,9 @@
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": false,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true
       },
@@ -131,7 +680,9 @@
         "moduleReload": true,
         "profilePatch": true,
         "homePatch": true,
-        "cliPatch": false
+        "cliPatch": false,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
       },
       "plugins": {
         "cli": [
@@ -141,6 +692,10 @@
           "version-exemptions",
           "revoke-version"
         ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "peers",
+        "skippedBundles": true,
         "enginesDshPrecedence": false,
         "includePrerelease": true,
         "bundleInfoField": null,
@@ -151,6 +706,7 @@
       "llm": {
         "constructorCode": "string",
         "fromFailure": false,
+        "toolHistory": true,
         "deepseekRefusal": "MALFORMED_RESPONSE"
       },
       "baseSearchProvider": "deepseek-official",
@@ -177,6 +733,7 @@
         "nativePackage": "@deepseek-ai/dsh-tools",
         "ptcPackage": "@deepseek-ai/dsh-tools",
         "rootMethod": null,
+        "integratedPtcService": "ptcRuntime",
         "toolsConfigModes": [
           "native",
           "ptc"
@@ -198,6 +755,9 @@
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": true,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true
       },
@@ -210,7 +770,9 @@
         "moduleReload": true,
         "profilePatch": true,
         "homePatch": true,
-        "cliPatch": false
+        "cliPatch": false,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
       },
       "plugins": {
         "cli": [
@@ -220,6 +782,10 @@
           "version-exemptions",
           "revoke-version"
         ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "engines-or-peers",
+        "skippedBundles": true,
         "enginesDshPrecedence": true,
         "includePrerelease": true,
         "bundleInfoField": null,
@@ -230,6 +796,7 @@
       "llm": {
         "constructorCode": "string",
         "fromFailure": false,
+        "toolHistory": true,
         "deepseekRefusal": "MALFORMED_RESPONSE"
       },
       "baseSearchProvider": "deepseek-official",
@@ -256,6 +823,7 @@
         "nativePackage": "@deepseek-ai/dsh-tools",
         "ptcPackage": "@deepseek-ai/dsh-tools",
         "rootMethod": null,
+        "integratedPtcService": "ptcRuntime",
         "toolsConfigModes": [
           "native",
           "ptc"
@@ -277,6 +845,9 @@
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": true,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true
       },
@@ -289,7 +860,9 @@
         "moduleReload": true,
         "profilePatch": true,
         "homePatch": true,
-        "cliPatch": false
+        "cliPatch": false,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
       },
       "plugins": {
         "cli": [
@@ -299,6 +872,10 @@
           "version-exemptions",
           "revoke-version"
         ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "engines-or-peers",
+        "skippedBundles": true,
         "enginesDshPrecedence": true,
         "includePrerelease": true,
         "bundleInfoField": null,
@@ -309,6 +886,7 @@
       "llm": {
         "constructorCode": "string",
         "fromFailure": false,
+        "toolHistory": true,
         "deepseekRefusal": "MALFORMED_RESPONSE"
       },
       "baseSearchProvider": "deepseek-official",
@@ -335,6 +913,7 @@
         "nativePackage": "@deepseek-ai/dsh-tools",
         "ptcPackage": "@deepseek-ai/dsh-tools",
         "rootMethod": null,
+        "integratedPtcService": "ptcRuntime",
         "toolsConfigModes": [
           "native",
           "ptc"
@@ -356,6 +935,9 @@
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": true,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true
       },
@@ -368,7 +950,9 @@
         "moduleReload": true,
         "profilePatch": true,
         "homePatch": true,
-        "cliPatch": false
+        "cliPatch": false,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
       },
       "plugins": {
         "cli": [
@@ -378,6 +962,10 @@
           "version-exemptions",
           "revoke-version"
         ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "engines-or-peers",
+        "skippedBundles": true,
         "enginesDshPrecedence": true,
         "includePrerelease": true,
         "bundleInfoField": null,
@@ -388,6 +976,7 @@
       "llm": {
         "constructorCode": "string",
         "fromFailure": false,
+        "toolHistory": true,
         "deepseekRefusal": "MALFORMED_RESPONSE"
       },
       "baseSearchProvider": "deepseek-official",
@@ -414,6 +1003,7 @@
         "nativePackage": "@deepseek-ai/dsh-tools",
         "ptcPackage": "@deepseek-ai/dsh-tools",
         "rootMethod": null,
+        "integratedPtcService": "ptcRuntime",
         "toolsConfigModes": [
           "native",
           "ptc"
@@ -435,6 +1025,9 @@
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": true,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true
       },
@@ -447,7 +1040,9 @@
         "moduleReload": true,
         "profilePatch": true,
         "homePatch": true,
-        "cliPatch": false
+        "cliPatch": false,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
       },
       "plugins": {
         "cli": [
@@ -457,6 +1052,10 @@
           "version-exemptions",
           "revoke-version"
         ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "engines-or-peers",
+        "skippedBundles": true,
         "enginesDshPrecedence": true,
         "includePrerelease": true,
         "bundleInfoField": null,
@@ -467,6 +1066,7 @@
       "llm": {
         "constructorCode": "string",
         "fromFailure": false,
+        "toolHistory": true,
         "deepseekRefusal": "MALFORMED_RESPONSE"
       },
       "baseSearchProvider": "deepseek-official",
@@ -493,6 +1093,7 @@
         "nativePackage": "@deepseek-ai/dsh-tools",
         "ptcPackage": "@deepseek-ai/dsh-tools",
         "rootMethod": null,
+        "integratedPtcService": "ptcRuntime",
         "toolsConfigModes": [
           "native",
           "ptc"
@@ -514,6 +1115,9 @@
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": true,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true
       },
@@ -526,7 +1130,9 @@
         "moduleReload": true,
         "profilePatch": true,
         "homePatch": true,
-        "cliPatch": false
+        "cliPatch": false,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
       },
       "plugins": {
         "cli": [
@@ -536,6 +1142,10 @@
           "version-exemptions",
           "revoke-version"
         ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "engines-or-peers",
+        "skippedBundles": true,
         "enginesDshPrecedence": true,
         "includePrerelease": true,
         "bundleInfoField": null,
@@ -546,6 +1156,7 @@
       "llm": {
         "constructorCode": "string",
         "fromFailure": false,
+        "toolHistory": true,
         "deepseekRefusal": "MALFORMED_RESPONSE"
       },
       "baseSearchProvider": "deepseek-official",
@@ -572,6 +1183,7 @@
         "nativePackage": "@deepseek-ai/dsh-tool-executor-native",
         "ptcPackage": "@deepseek-ai/dsh-tool-executor-ptc",
         "rootMethod": "setExecutor",
+        "integratedPtcService": null,
         "toolsConfigModes": [],
         "executeInput": "ToolBatchInput",
         "defineTool": {
@@ -590,6 +1202,9 @@
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": true,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true
       },
@@ -602,7 +1217,9 @@
         "moduleReload": true,
         "profilePatch": true,
         "homePatch": true,
-        "cliPatch": false
+        "cliPatch": false,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
       },
       "plugins": {
         "cli": [
@@ -612,6 +1229,10 @@
           "version-exemptions",
           "revoke-version"
         ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "engines-or-peers",
+        "skippedBundles": true,
         "enginesDshPrecedence": true,
         "includePrerelease": true,
         "bundleInfoField": "updatable",
@@ -622,6 +1243,7 @@
       "llm": {
         "constructorCode": "string",
         "fromFailure": false,
+        "toolHistory": true,
         "deepseekRefusal": "MALFORMED_RESPONSE"
       },
       "baseSearchProvider": "deepseek-official",
@@ -648,6 +1270,7 @@
         "nativePackage": "@deepseek-ai/dsh-tool-executor-native",
         "ptcPackage": "@deepseek-ai/dsh-tool-executor-ptc",
         "rootMethod": "setExecutor",
+        "integratedPtcService": null,
         "toolsConfigModes": [],
         "executeInput": "ToolBatchInput",
         "defineTool": {
@@ -666,6 +1289,9 @@
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": true
       },
@@ -678,7 +1304,9 @@
         "moduleReload": true,
         "profilePatch": true,
         "homePatch": true,
-        "cliPatch": false
+        "cliPatch": false,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
       },
       "plugins": {
         "cli": [
@@ -688,6 +1316,10 @@
           "version-exemptions",
           "revoke-version"
         ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "engines-or-peers",
+        "skippedBundles": true,
         "enginesDshPrecedence": true,
         "includePrerelease": true,
         "bundleInfoField": "update",
@@ -698,6 +1330,7 @@
       "llm": {
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
+        "toolHistory": true,
         "deepseekRefusal": "MALFORMED_RESPONSE"
       },
       "baseSearchProvider": "deepseek-search-api",
@@ -724,6 +1357,7 @@
         "nativePackage": "@deepseek-ai/dsh-tool-executor-native",
         "ptcPackage": "@deepseek-ai/dsh-tool-executor-ptc",
         "rootMethod": "setExecutor",
+        "integratedPtcService": null,
         "toolsConfigModes": [],
         "executeInput": "ToolBatchInput",
         "defineTool": {
@@ -742,6 +1376,9 @@
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": true
       },
@@ -754,7 +1391,9 @@
         "moduleReload": true,
         "profilePatch": true,
         "homePatch": true,
-        "cliPatch": false
+        "cliPatch": false,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
       },
       "plugins": {
         "cli": [
@@ -764,6 +1403,10 @@
           "version-exemptions",
           "revoke-version"
         ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "engines-or-peers",
+        "skippedBundles": true,
         "enginesDshPrecedence": true,
         "includePrerelease": true,
         "bundleInfoField": "update",
@@ -774,6 +1417,7 @@
       "llm": {
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
+        "toolHistory": true,
         "deepseekRefusal": "MALFORMED_RESPONSE"
       },
       "baseSearchProvider": "deepseek-search-api",
@@ -800,6 +1444,7 @@
         "nativePackage": "@deepseek-ai/dsh-tool-executor-native",
         "ptcPackage": "@deepseek-ai/dsh-tool-executor-ptc",
         "rootMethod": "setExecutor",
+        "integratedPtcService": null,
         "toolsConfigModes": [],
         "executeInput": "ToolBatchInput",
         "defineTool": {
@@ -818,6 +1463,9 @@
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": true
       },
@@ -830,7 +1478,9 @@
         "moduleReload": true,
         "profilePatch": true,
         "homePatch": true,
-        "cliPatch": false
+        "cliPatch": false,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
       },
       "plugins": {
         "cli": [
@@ -840,6 +1490,10 @@
           "version-exemptions",
           "revoke-version"
         ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "engines-or-peers",
+        "skippedBundles": true,
         "enginesDshPrecedence": true,
         "includePrerelease": true,
         "bundleInfoField": "update",
@@ -850,6 +1504,7 @@
       "llm": {
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
+        "toolHistory": true,
         "deepseekRefusal": "CONTENT_REFUSED"
       },
       "baseSearchProvider": "deepseek-search-api",
@@ -876,6 +1531,7 @@
         "nativePackage": "@deepseek-ai/dsh-tool-executor-native",
         "ptcPackage": "@deepseek-ai/dsh-tool-executor-ptc",
         "rootMethod": "setExecutor",
+        "integratedPtcService": null,
         "toolsConfigModes": [],
         "executeInput": "ToolBatchInput",
         "defineTool": {
@@ -894,6 +1550,9 @@
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": true
       },
@@ -906,7 +1565,9 @@
         "moduleReload": true,
         "profilePatch": true,
         "homePatch": true,
-        "cliPatch": false
+        "cliPatch": false,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
       },
       "plugins": {
         "cli": [
@@ -916,6 +1577,10 @@
           "version-exemptions",
           "revoke-version"
         ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "engines-or-peers",
+        "skippedBundles": true,
         "enginesDshPrecedence": true,
         "includePrerelease": true,
         "bundleInfoField": "update",
@@ -926,6 +1591,7 @@
       "llm": {
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
+        "toolHistory": true,
         "deepseekRefusal": "CONTENT_REFUSED"
       },
       "baseSearchProvider": null,
@@ -952,6 +1618,7 @@
         "nativePackage": "@deepseek-ai/dsh-tool-registry-native",
         "ptcPackage": "@deepseek-ai/dsh-tool-registry-ptc",
         "rootMethod": "setRoot",
+        "integratedPtcService": null,
         "toolsConfigModes": [],
         "executeInput": "ToolBatchInput",
         "defineTool": {
@@ -970,6 +1637,9 @@
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": true
       },
@@ -982,7 +1652,9 @@
         "moduleReload": true,
         "profilePatch": true,
         "homePatch": true,
-        "cliPatch": true
+        "cliPatch": true,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
       },
       "plugins": {
         "cli": [
@@ -992,6 +1664,10 @@
           "version-exemptions",
           "revoke-version"
         ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "engines-or-peers",
+        "skippedBundles": true,
         "enginesDshPrecedence": true,
         "includePrerelease": true,
         "bundleInfoField": "update",
@@ -1002,6 +1678,7 @@
       "llm": {
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
+        "toolHistory": true,
         "deepseekRefusal": "CONTENT_REFUSED"
       },
       "baseSearchProvider": null,
@@ -1028,6 +1705,7 @@
         "nativePackage": "@deepseek-ai/dsh-tool-registry-native",
         "ptcPackage": "@deepseek-ai/dsh-tool-registry-ptc",
         "rootMethod": "setRoot",
+        "integratedPtcService": null,
         "toolsConfigModes": [],
         "executeInput": "ToolBatchInput",
         "defineTool": {
@@ -1046,6 +1724,9 @@
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": true
       },
@@ -1058,7 +1739,9 @@
         "moduleReload": true,
         "profilePatch": true,
         "homePatch": true,
-        "cliPatch": true
+        "cliPatch": true,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
       },
       "plugins": {
         "cli": [
@@ -1068,6 +1751,10 @@
           "version-exemptions",
           "revoke-version"
         ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "engines-or-peers",
+        "skippedBundles": true,
         "enginesDshPrecedence": true,
         "includePrerelease": true,
         "bundleInfoField": "update",
@@ -1078,6 +1765,7 @@
       "llm": {
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
+        "toolHistory": true,
         "deepseekRefusal": "CONTENT_REFUSED"
       },
       "baseSearchProvider": null,
@@ -1107,6 +1795,7 @@
         "nativePackage": "@deepseek-ai/dsh-tool-registry-native",
         "ptcPackage": "@deepseek-ai/dsh-tool-registry-ptc",
         "rootMethod": "setRoot",
+        "integratedPtcService": null,
         "toolsConfigModes": [],
         "executeInput": "ToolBatchInput",
         "defineTool": {
@@ -1125,6 +1814,9 @@
         "nativeAllow": true,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": true
       },
@@ -1137,7 +1829,9 @@
         "moduleReload": true,
         "profilePatch": true,
         "homePatch": true,
-        "cliPatch": true
+        "cliPatch": true,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
       },
       "plugins": {
         "cli": [
@@ -1147,6 +1841,10 @@
           "version-exemptions",
           "revoke-version"
         ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "engines-or-peers",
+        "skippedBundles": true,
         "enginesDshPrecedence": true,
         "includePrerelease": true,
         "bundleInfoField": "update",
@@ -1157,6 +1855,7 @@
       "llm": {
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
+        "toolHistory": true,
         "deepseekRefusal": "CONTENT_REFUSED"
       },
       "baseSearchProvider": null,
@@ -1189,6 +1888,7 @@
         "nativePackage": "@deepseek-ai/dsh-tool-registry-native",
         "ptcPackage": "@deepseek-ai/dsh-tool-registry-ptc",
         "rootMethod": "setRoot",
+        "integratedPtcService": null,
         "toolsConfigModes": [],
         "executeInput": "ToolBatchInput",
         "defineTool": {
@@ -1207,6 +1907,9 @@
         "nativeAllow": true,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": false
       },
@@ -1219,7 +1922,9 @@
         "moduleReload": true,
         "profilePatch": true,
         "homePatch": true,
-        "cliPatch": true
+        "cliPatch": true,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
       },
       "plugins": {
         "cli": [
@@ -1229,6 +1934,10 @@
           "version-exemptions",
           "revoke-version"
         ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "engines-or-peers",
+        "skippedBundles": true,
         "enginesDshPrecedence": true,
         "includePrerelease": true,
         "bundleInfoField": "update",
@@ -1239,6 +1948,7 @@
       "llm": {
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
+        "toolHistory": true,
         "deepseekRefusal": "CONTENT_REFUSED"
       },
       "baseSearchProvider": null,
