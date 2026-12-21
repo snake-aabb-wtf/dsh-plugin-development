@@ -4,10 +4,36 @@
 
 | DSH | 开发入口 | 迁移说明 | Native 工具与配置 |
 | --- | --- | --- | --- |
+| `0.2.2-rc.1` | [完整指南](0.2.2-rc.1/GUIDE.md) | [变更](0.2.2-rc.1/CHANGELOG.md) | guard 仅接受字符串拒绝原因，`LlmError` 直接接收自定义码 |
+| `0.2.2-rc.2` | [完整指南](0.2.2-rc.2/GUIDE.md) | [变更](0.2.2-rc.2/CHANGELOG.md) | 结构化 guard、`LlmError.fromFailure`、`BundleInfo.update` 与 WSL 平台 |
+| `0.2.2-rc.3` | [完整指南](0.2.2-rc.3/GUIDE.md) | [变更](0.2.2-rc.3/CHANGELOG.md) | 新增 `sidebar.session.action` 与 `workspace.picker` |
+| `0.2.2-rc.4` | [完整指南](0.2.2-rc.4/GUIDE.md) | [变更](0.2.2-rc.4/CHANGELOG.md) | DeepSeek 流式拒答改报 `CONTENT_REFUSED` |
 | `0.2.2-rc.5` | [完整指南](0.2.2-rc.5/GUIDE.md) | [变更](0.2.2-rc.5/CHANGELOG.md) | `tool-executor-native`，修改命令行 overlay 后需要重启 |
 | `0.3.0-rc.1` | [完整指南](0.3.0-rc.1/GUIDE.md) | [变更](0.3.0-rc.1/CHANGELOG.md) | `tool-registry-native`，启用 HMR 后监听 `--patch` |
 | `0.3.0-rc.2` | [完整指南](0.3.0-rc.2/GUIDE.md) | [变更](0.3.0-rc.2/CHANGELOG.md) | 电脑操作改为内置配置，Native 根尚无 `allow` |
 | `0.3.0-rc.3` | [完整指南](0.3.0-rc.3/GUIDE.md) | [变更](0.3.0-rc.3/CHANGELOG.md) | 新增 `allow`，内置 Chat 限制工具，Bash 需要描述 |
+
+## 查询兼容性矩阵
+
+[compatibility.json](compatibility.json) 的 `current` 指向当前基线，`versions` 以完整版本号为键。每行包含发行标签、提交、脚手架的六项版本输入和从对应源码核对的能力。以下命令在仓库根目录运行，比较两个版本的 guard 与供应商错误处理。
+
+```sh
+python -c "import json, pathlib; rows=json.loads(pathlib.Path('legacy/compatibility.json').read_text(encoding='utf-8'))['versions']; print([(v, rows[v]['tools']['structuredGuardDenial'], rows[v]['llm']['fromFailure']) for v in ('0.2.2-rc.1','0.2.2-rc.2')])"
+```
+
+两个字段在 rc.1 均为 `false`，到 rc.2 均为 `true`。若同一插件需要支持两版，guard 可统一返回字符串。供应商错误的构造方式应按目标 API 分别处理。
+
+| 字段 | 适用范围 |
+| --- | --- |
+| `scaffoldVersions` | 与对应快照的 `assets/versions.example.json` 一致。范围表示声明值，实际解析版本以锁文件为准。 |
+| `tools` | Native 与 PTC 包、注册方法、`defineTool`、执行身份、guard、后台任务及调用限制。`bashExecutionRequiresDescription` 只描述内置一次性 Bash 的执行校验。 |
+| `cordis` | effect、异步释放和 `emit` 的同步错误行为。`fail-fast` 表示同步抛错会中断派发，`AggregateError` 表示派发后再汇总错误。 |
+| `hmr` | 启用 HMR 后可监听的输入。`cliPatch` 专指运行期间编辑 `--patch` 文件，所有收录版本均可在启动时读取该文件。 |
+| `plugins` | CLI 常用子命令、版本判定、平台、管理器字段及随附技能。`llm` 记录错误构造和 DeepSeek 流式拒答分类。 |
+| `client` | 侧栏、工作区扩展点和阻塞提问超时。`webChatAllow` 为 Web 内置 Chat 的显式允许列表，`null` 表示未发现此列表，不能据此推断工具全部可用。 |
+| `baseSearchProvider`、`builtInCua` | `null` 分别表示基础组合没有固定搜索提供方、该版本未采用内置 CUA 迁移机制。开关值是配置默认值，用户覆盖与平台限制仍然有效。 |
+
+矩阵描述发布源码中的接口和默认值。具体部署还需检查实际预设、插件依赖和运行时授权。查询未收录版本时应查该版发行源码。各版的实测范围见对应的 `references/sources-and-versions.md`。
 
 ## 生成和验证
 

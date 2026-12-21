@@ -203,10 +203,30 @@ $env:DSH_SOURCE_ROOT = "<dsh-repo>"; node --test tests/source_contracts.test.mjs
    确认返回 `"ok": true` 且无未解释的 error。
 3. **隔离 profile 实机验证：** 按 [profile-integration.md](profile-integration.md) 在独立 `DSH_HOME` / 测试 profile 中验证 `--dump-config`、插件挂载、工具调用、卸载以及修改源文件触发的真实 HMR。
 
+### 核对跨版本矩阵
+
+更新根基线并完成旧版归档后，使用 [build_compatibility.py](../scripts/build_compatibility.py) 检查全部版本。上游仓库需要包含 `legacy/index.json` 中每个发行标签和当前标签的 Git 对象。若缺失，可按阶段 1 补取相应标签。脚本按完整 SHA 读取对象，不会切换上游工作树。
+
+```sh
+python scripts/build_compatibility.py --source "<dsh-repo>"
+```
+
+默认只检查，标签不符、关键声明无法识别或矩阵与计算结果不一致时退出非零。对新版本审阅源码、默认配置和测试后再生成，检查差异并重复只读核对。
+
+```sh
+python scripts/build_compatibility.py --source "<dsh-repo>" --write
+git diff -- legacy/compatibility.json
+python scripts/build_compatibility.py --source "<dsh-repo>"
+python -m unittest discover -s tests -v
+```
+
+字段来自已知包路径和源码特征。重命名、移动文件或改写声明时要相应调整探测条件。矩阵校验与 CLI 行为验证分别执行。
+
 ### 发布提交检查清单（Release Commit Checklist）
 
 - [ ] `assets/baseline.json` 与 `assets/versions.example.json` 版本号、commit SHA、`dshRange`、`nodeRange` 完全一致，且 `sync_rc.py discover --fail-on-outdated` 返回 `0`。
 - [ ] `SKILL.md`、`README.md`、`references/sources-and-versions.md` 及受影响专题中的基线版本号、tag/commit 链接均已同步，无遗留过时声明。
 - [ ] `docs/upgrade-guide/` 在 `[old-tag, new-tag)` 区间内所有影响插件面的指南均已核对并记录结论。
 - [ ] Tier 1（`unittest`）、Tier 2（`source_contracts.test.mjs`）和 Tier 3（脚手架构建/测试/打包 + `audit_bundle.py --require-built` + 隔离 profile 核验）结果已如实记录；若某层因环境限制未执行，已在说明中标明剩余风险。
+- [ ] [兼容性矩阵](../legacy/compatibility.json) 与所有版本的标签、提交、依赖清单和源码一致，已复核新增版本的能力边界。
 - [ ] 清理临时生成目录（如 `./work/`），确认 `git status` 不含临时产物或 `node_modules`。

@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""Check the offline DSH matrix against pinned upstream Git objects. No checkout or network required."""
+from __future__ import annotations
+
+import argparse
+from io import BytesIO
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+from sync_rc import atomic_write_text, parse_rc_tag
+
+ROOT = Path(__file__).resolve().parents[1]
+LEGACY = ROOT / "legacy"
+OUTPUT = LEGACY / "compatibility.json"
+
+# All paths are relative to the upstream Git root.
+FILES = {
+    "manifest": "package.json",
+    "tools": "packages/core/tools/src/index.ts",
+    "dsl": "packages/core/tools/src/schema.ts",
+    "contracts": "packages/core/tools/src/contracts.ts",
+    "events": "vendor/cordis/src/events.ts",
+    "fiber": "vendor/cordis/src/fiber.ts",
+    "hmr": "packages/boot/hmr/src/index.ts",
+    "compat": "packages/boot/app-boot/src/plugin-compatibility.ts",
+    "platform": "packages/boot/app-boot/src/bundle-platform.ts",
+    "manager": "packages/boot/plugin-manager/src/types.ts",
+    "profile": "packages/boot/app-boot/src/profile.ts",
+    "cli": "apps/cli/src/plugin.ts",
+    "llm": "packages/llm/llm/src/index.ts",
+    "deepseek": "packages/llm/llm-deepseek/src/translate.ts",
+    "bash": "packages/shell/tool-bash/src/index.ts",
+    "base": "packages/bundle/base/cordis.patch.yml",
+    "sidebar": "packages/client/ui-sidebar/src/client/contract/slots.ts",
+    "workspace": "packages/client/ui-workspace/src/client/contract/slots.ts",
+    "questions": "packages/interaction/user-questions/src/index.ts",
+}
+OPTIONAL = {
+    "executor": "packages/core/tool-executor-native/src/index.ts",
+    "registry": "packages/core/tool-registry-native/src/index.ts",
+    "executorPtc": "packages/core/tool-executor-ptc/src/config.ts",
+    "registryPtc": "packages/core/tool-registry-ptc/src/config.ts",
+    "jobErrors": "packages/jobs/jobs/src/error.ts",
+    "doc": "packages/preset/agent-preset/skills/dsh-doc/SKILL.md",
+    "chat": "packages/bundle/web-app/presets/chat.patch.yml",
+    "cua": "packages/computer-use/cua/src/index.ts",
+    "cuaConfig": "packages/computer-use/cua/src/config.ts",
+}
+
+
+def read_sources(repo: Path, tag: str, commit: str) -> dict[str, str]:
+    """Read the tag without changing the developer's working tree or loading upstream code."""
+    git = ["git", "-C", str(repo)]
+    actual = subprocess.check_output([*git, "rev-parse", "--verify", tag + "^{commit}"]).decode().strip()
+    if actual != commit:
+        raise ValueError(f"{tag}: expected {commit}, found {actual}")
+    paths = FILES | OPTIONAL
+    names = "".join(f"{commit}:{path}\n" for path in paths.values()).encode()
+    data = BytesIO(subprocess.check_output([*git, "cat-file", "--batch"], input=names))
+    sources = {}
+    for key, path in paths.items():
+        header = data.readline().split()
+        if header[-1:] == [b"missing"] and key in OPTIONAL:
+            sources[key] = ""
+        elif len(header) == 3 and header[1] == b"blob":
+            sources[key] = data.read(int(header[2])).decode("utf-8")
+            if data.read(1) != b"\n":
+                raise ValueError(f"{tag}: truncated {path}")
+        else:
+            raise ValueError(f"{tag}: missing or invalid {path}")
+    return sources
+
+
+def capabilities(s: dict[str, str]) -> dict:
+    """Record declaration-level evidence. Reject unknown shapes instead of guessing a release range."""
+    def require(key: str, *tokens: str) -> None:
+        for token in tokens:
+            if token not in s[key]:
+                raise ValueError(f"review {key}: expected {token!r}")
+
+    def variant(key: str, first: str, second: str) -> bool:
+        if (first in s[key]) == (second in s[key]):
+            raise ValueError(f"review {key}: expected exactly one of {first!r}, {second!r}")
+        return first in s[key]
+
+    registry = variant("tools", "setRoot(registry:", "setExecutor(executor:")
+    kind = "registry" if registry else "executor"
+    require(kind, "ctx.tools.setRoot(" if registry else "ctx.tools.setExecutor(")
+    require("tools", "execute(input: ToolBatchInput)")
+    require("dsl", "function defineTool", "required?: true", "Promise<InferValue<NoInfer<O>>>")
+    require("contracts", "readonly output: ToolOutputDefinition", "render(args: unknown, value: JsonValue)")
+    parent = variant("contracts", "readonly parent?: ToolCallParent", "readonly parent?: ToolExecutionToken")
+    structured = variant("contracts", "=> string | ToolGuardDenial | undefined",
+                         "Readonly<ToolExecution>) => string | undefined")
+    require("fiber", "effect(execute:", "readonly dispose: () => Promise<void>")
+    aggregate = variant("events", "one or more listeners of event", "for (const callback of callbacks) Reflect.apply")
+    require("hmr", "profile.patchPath", "join(profile.home, PROFILE_PATCH_FILENAME)", "hmr/reload")
+    require("cli", "runPluginCommand", "'allow-version'", "'version-exemptions'", "'revoke-version'")
+    require("compat", "includePrerelease: true", "Object.hasOwn(engines, 'dsh')")
+    update = variant("manager", "update?: 'registry' | 'git'", "updatable: boolean")
+    builtin = variant("llm", "constructor(message: string, code: BuiltinLlmFailureCode",
+                      "constructor(message: string, code: string")
+    require("deepseek", "default: return malformed(", "MALFORMED_RESPONSE")
+    bash_optional = variant("bash", "args.description?.trim()", "args.description.trim()")
+    provider = re.search(r"^\s*searchProvider:\s*(\S+)", s["base"], re.MULTILINE)
+    allow = re.search(r"^\s*allow:\s*\[([^\]]*)\]", s["chat"], re.MULTILINE)
+    if "allow:" in s["chat"] and not allow:
+        raise ValueError("review the Chat preset allow list")
+    built_in = "migrateCuaBundle" in s["profile"]
+    if built_in:
+        enabled = variant("cua", "enabled: Schema.boolean().default(true)", "enabled: Schema.boolean().default(false)")
+        offer = variant("cuaConfig", "offerSkill: Schema.boolean().default(true)",
+                        "offerSkill: Schema.boolean().default(false)")
+    return {
+        "tools": {
+            "nativePackage": f"@deepseek-ai/dsh-tool-{kind}-native",
+            "ptcPackage": f"@deepseek-ai/dsh-tool-{kind}-ptc",
+            "rootMethod": "setRoot" if registry else "setExecutor",
+            "executeInput": "ToolBatchInput",
+            "defineTool": {"requiredField": "required: true", "executeReturns": "canonical",
+                           "output": ["schema", "render"]},
+            "parent": "ToolCallParent" if parent else "ToolExecutionToken",
+            "registrationWhen": "options: ToolRegistrationOptions" in s["tools"],
+            "structuredGuardDenial": structured,
+            "postBlockInfo": "kind: 'block'; feedback: ContentBlock[]; info?:" in s["contracts"],
+            "contextUnavailableError": "class ToolContextUnavailableError" in s["contracts"],
+            "nativeAllow": "allow?: string[]" in s["registry"],
+            "ptcMaxSubCallsPerMinute": "maxSubCallsPerMinute:" in s[kind + "Ptc"],
+            "jobError": "class JobError" in s["jobErrors"],
+            "bashExecutionRequiresDescription": not bash_optional,
+        },
+        "cordis": {"effect": True, "asyncDispose": True,
+                   "emitSyncFailure": "AggregateError" if aggregate else "fail-fast"},
+        "hmr": {"moduleReload": True, "profilePatch": True, "homePatch": True,
+                "cliPatch": "profile.overlayPaths" in s["hmr"]},
+        "plugins": {
+            "cli": ["add", "remove", "allow-version", "version-exemptions", "revoke-version"],
+            "enginesDshPrecedence": True, "includePrerelease": True,
+            "bundleInfoField": "update" if update else "updatable",
+            "wslPlatform": "'wsl'" in s["platform"], "dshDoc": bool(s["doc"]),
+        },
+        "llm": {
+            "constructorCode": "BuiltinLlmFailureCode" if builtin else "string",
+            "fromFailure": "static fromFailure(" in s["llm"],
+            "deepseekRefusal": "CONTENT_REFUSED" if "delta.stop_reason === 'refusal'" in s["deepseek"]
+                                else "MALFORMED_RESPONSE",
+        },
+        "baseSearchProvider": provider[1] if provider else None,
+        "webChatAllow": [name.strip() for name in allow[1].split(",") if name.strip()] if allow else None,
+        "builtInCua": {"enabled": enabled, "offerSkill": offer} if built_in else None,
+        "client": {"sidebarSessionAction": "'sidebar.session.action':" in s["sidebar"],
+                   "workspacePickerFactory": "'workspace.picker':" in s["workspace"],
+                   "blockingQuestionTimeout": "watchTimeout(" in s["questions"]},
+    }
+
+
+def build(repo: Path) -> dict:
+    current = json.loads((ROOT / "assets/baseline.json").read_text(encoding="utf-8"))["version"]
+    archived = json.loads((LEGACY / "index.json").read_text(encoding="utf-8"))["versions"]
+    versions = {}
+    for version in sorted({*archived, current}, key=lambda v: parse_rc_tag("dsh-v" + v)):
+        tag = "dsh-v" + version
+        if not parse_rc_tag(tag):
+            raise ValueError(f"invalid release {version}")
+        kit = ROOT if version == current else LEGACY / version
+        baseline = json.loads((kit / "assets/baseline.json").read_text(encoding="utf-8"))
+        deps = json.loads((kit / "assets/versions.example.json").read_text(encoding="utf-8"))
+        commit = baseline["commit"]
+        if (baseline["version"] != version or baseline["releaseTag"] != tag
+                or deps["dsh"] != baseline["dshRange"] or deps["node"] != baseline["nodeRange"]
+                or deps["@deepseek-ai/dsh-tools"] != version
+                or (version in archived and archived[version]["commit"] != commit)):
+            raise ValueError(f"{version}: inconsistent release metadata")
+        source = read_sources(repo, tag, commit)
+        if json.loads(source["manifest"])["version"] != version:
+            raise ValueError(f"{tag}: unexpected manifest version")
+        try:
+            versions[version] = {"releaseTag": tag, "commit": commit, "scaffoldVersions": deps, **capabilities(source)}
+        except ValueError as error:
+            raise ValueError(f"{tag}: {error}") from error
+    return {"schemaVersion": 1, "current": current, "versions": versions}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", required=True, type=Path, help="Upstream repo with all indexed release tags")
+    parser.add_argument("--write", action="store_true", help="Replace compatibility.json after all checks")
+    args = parser.parse_args()
+    try:
+        matrix = build(args.source)
+        if args.write:
+            atomic_write_text(OUTPUT, json.dumps(matrix, indent=2, ensure_ascii=False) + "\n")
+        elif matrix != json.loads(OUTPUT.read_text(encoding="utf-8")):
+            raise ValueError("matrix is stale. Review upstream changes before using --write")
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    print(f"{'Wrote' if args.write else 'Verified'} {len(matrix['versions'])} releases")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

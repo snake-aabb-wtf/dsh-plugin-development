@@ -12,7 +12,7 @@ description: Use when creating, extending, debugging, reviewing, or packaging De
 
 1. 优先使用用户指定的目标。否则核对实际运行版本、`package.json`、锁文件与 checkout 的标签和提交。`engines.dsh` 范围只能说明声明的支持范围。新项目无法判断版本时说明假设，默认使用根目录基线。
 2. 当前 `0.3.0-rc.4` 继续阅读本页。旧版按 [legacy/index.json](legacy/index.json) 精确匹配，转到 `legacy/<版本>/GUIDE.md`。**到此停止读取本页的版本专属内容**，把该目录当作 `<skill-dir>`，只使用其中的参考、模板、脚本和测试。可从仓库根目录用 `python scripts/scaffold.py --target 0.3.0-rc.2 --name dsh-demo --output ./demo` 自动选择整套快照。
-3. 跨版本任务分别查阅每个目标的契约，按共同能力实现或显式分支，逐版验证后再声明兼容范围。未收录的版本先核对该版本源码与 npm 包，禁止静默选用相邻版本。
+3. 跨版本任务先按精确版本读取[兼容性矩阵](legacy/compatibility.json)的 `versions` 条目，比较 `tools`、`cordis`、`hmr`、`plugins`、`llm`、`client` 和 `scaffoldVersions`。再分别查阅目标版本的开发指南，按共同能力实现或显式分支，逐版验证后再声明兼容范围。未收录的版本先核对该版本源码与 npm 包，禁止静默选用相邻版本。
 <!-- /current-only -->
 
 ## 首先确定目标

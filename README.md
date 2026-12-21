@@ -20,7 +20,7 @@ git clone https://github.com/snake-aabb-wtf/dsh-plugin-development.git .agents/s
 
 ## 为旧版 DSH 开发
 
-[历史版本目录](legacy/README.md)提供 `0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2` 和 `0.3.0-rc.3` 的完整独立快照。告诉 Agent 目标版本，或在 Skill 仓库根目录运行下面的命令。
+[历史版本目录](legacy/README.md)提供 `0.2.2-rc.1` 至 `0.2.2-rc.5`、`0.3.0-rc.1` 至 `0.3.0-rc.3` 的八份完整独立快照。[兼容性矩阵](legacy/compatibility.json)同时覆盖当前 `0.3.0-rc.4`，可对比工具、生命周期、热重载、插件管理、LLM、界面与依赖版本。告诉 Agent 目标版本，或在 Skill 仓库根目录运行下面的命令。
 
 ```sh
 python scripts/scaffold.py --target 0.3.0-rc.2 --name dsh-greet-demo --output ./dsh-greet-demo

@@ -1,5 +1,25 @@
 {
   "versions": {
+    "0.2.2-rc.1": {
+      "guide": "0.2.2-rc.1/GUIDE.md",
+      "releaseTag": "dsh-v0.2.2-rc.1",
+      "commit": "66491b05e3f05ad35bcdd4f6cd7ed26041d9e3db"
+    },
+    "0.2.2-rc.2": {
+      "guide": "0.2.2-rc.2/GUIDE.md",
+      "releaseTag": "dsh-v0.2.2-rc.2",
+      "commit": "ddac96760b6edf8fa0fe17cbdcf0b512f4c12b2c"
+    },
+    "0.2.2-rc.3": {
+      "guide": "0.2.2-rc.3/GUIDE.md",
+      "releaseTag": "dsh-v0.2.2-rc.3",
+      "commit": "38a6a5c965aa99ab525161efb7cc5cf1fe62fced"
+    },
+    "0.2.2-rc.4": {
+      "guide": "0.2.2-rc.4/GUIDE.md",
+      "releaseTag": "dsh-v0.2.2-rc.4",
+      "commit": "3f321d32bfe382212a8ed8785c1d47a5a300aa23"
+    },
     "0.2.2-rc.5": {
       "guide": "0.2.2-rc.5/GUIDE.md",
       "releaseTag": "dsh-v0.2.2-rc.5",

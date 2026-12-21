@@ -33,7 +33,8 @@ class LegacyTests(unittest.TestCase):
         self.current = read(ROOT / "assets/baseline.json")["version"]
 
     def test_complete_independent_snapshots(self):
-        self.assertTrue({"0.2.2-rc.5", "0.3.0-rc.1", "0.3.0-rc.2", "0.3.0-rc.3"} <= self.versions.keys())
+        expected = {f"0.2.2-rc.{i}" for i in range(1, 6)} | {f"0.3.0-rc.{i}" for i in range(1, 4)}
+        self.assertTrue(expected <= self.versions.keys())
         self.assertEqual(set(self.versions), {p.name for p in LEGACY.iterdir() if p.is_dir()})
         self.assertNotIn(self.current, self.versions)
         for version, entry in self.versions.items():
@@ -65,6 +66,56 @@ class LegacyTests(unittest.TestCase):
                         if "://" not in link and not link.startswith("#"):
                             target = (doc.parent / link.split("#")[0]).resolve()
                             self.assertTrue(target.is_relative_to(kit.resolve()) and target.is_file(), (doc, link))
+
+    def test_matrix_matches_every_kit_and_the_current_release(self):
+        matrix = read(LEGACY / "compatibility.json")
+        self.assertEqual(matrix["schemaVersion"], 1)
+        self.assertEqual(matrix["current"], self.current)
+        self.assertEqual(set(matrix["versions"]), {*self.versions, self.current})
+        for version, row in matrix["versions"].items():
+            with self.subTest(version=version):
+                kit = ROOT if version == self.current else LEGACY / version
+                base = read(kit / "assets/baseline.json")
+                self.assertEqual(row["releaseTag"], base["releaseTag"])
+                self.assertEqual(row["commit"], base["commit"])
+                self.assertEqual(row["scaffoldVersions"], read(kit / "assets/versions.example.json"))
+                self.assertEqual(row["tools"]["defineTool"]["executeReturns"], "canonical")
+                self.assertTrue({"add", "remove"} <= set(row["plugins"]["cli"]))
+                self.assertTrue(row["cordis"]["asyncDispose"])
+                self.assertTrue(row["hmr"]["profilePatch"])
+
+    def test_release_boundaries(self):
+        rows = read(LEGACY / "compatibility.json")["versions"]
+        one, two, three, four, five = (rows[f"0.2.2-rc.{i}"] for i in range(1, 6))
+        for row, supported in ((one, False), (two, True)):
+            for feature in ("structuredGuardDenial", "contextUnavailableError", "postBlockInfo",
+                            "jobError", "ptcMaxSubCallsPerMinute"):
+                self.assertIs(row["tools"][feature], supported)
+            self.assertIs(row["llm"]["fromFailure"], supported)
+            self.assertIs(row["plugins"]["wslPlatform"], supported)
+        self.assertEqual(one["plugins"]["bundleInfoField"], "updatable")
+        self.assertEqual(two["plugins"]["bundleInfoField"], "update")
+        self.assertFalse(two["client"]["workspacePickerFactory"])
+        self.assertTrue(three["client"]["workspacePickerFactory"])
+        self.assertEqual(three["llm"]["deepseekRefusal"], "MALFORMED_RESPONSE")
+        self.assertEqual(four["llm"]["deepseekRefusal"], "CONTENT_REFUSED")
+        self.assertEqual(one["baseSearchProvider"], "deepseek-official")
+        self.assertEqual(four["baseSearchProvider"], "deepseek-search-api")
+        self.assertIsNone(five["baseSearchProvider"])
+        r1, r2, r3, r4 = (rows[f"0.3.0-rc.{i}"] for i in range(1, 5))
+        for row, method, emit, watch in ((five, "setExecutor", "fail-fast", False),
+                                         (r1, "setRoot", "AggregateError", True)):
+            self.assertEqual(row["tools"]["rootMethod"], method)
+            self.assertEqual(row["cordis"]["emitSyncFailure"], emit)
+            self.assertIs(row["hmr"]["cliPatch"], watch)
+        self.assertIsNone(r1["builtInCua"])
+        self.assertFalse(r2["builtInCua"]["enabled"])
+        self.assertFalse(r2["tools"]["nativeAllow"])
+        self.assertTrue(r3["tools"]["nativeAllow"])
+        self.assertTrue(r3["builtInCua"]["enabled"])
+        self.assertEqual(r3["webChatAllow"], ["web_search", "web_fetch"])
+        self.assertTrue(r3["tools"]["bashExecutionRequiresDescription"])
+        self.assertFalse(r4["tools"]["bashExecutionRequiresDescription"])
 
     def test_target_and_standalone_generation(self):
         for version in [*self.versions, self.current]:
