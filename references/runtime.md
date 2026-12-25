@@ -1,7 +1,7 @@
 # 插件运行时、Context 与资源生命周期
 
 按需读取：编写 `apply`、管理连接/定时器、组合子插件、排查 PENDING、适配 HMR 时使用。
-本文核对了官方开发文档及官方源码提交 `22a53e17f6b4c38096bfa655da76c46f2f9887b3`（DSH `0.3.0-rc.4`，`@deepseek-ai/cordis` `4.2.1`）；实际项目安装版本的导出类型优先。
+本文核对了官方开发文档及官方源码提交 `42235f1263a2e7bd2e07617d27f498dcbb77a261`（DSH `0.3.0-rc.5`，`@deepseek-ai/cordis` `4.2.1`）；实际项目安装版本的导出类型优先。
 普通业务插件只需掌握下文公开调用，避免依赖 `_runner`、`_store` 等内部字段。
 
 ## 插件入口与一次运行实例
@@ -26,7 +26,7 @@ export function apply(ctx: Context) {
 每次挂载产生独立 Fiber；模块级变量会被该模块的多个实例共享，因此实例资源放在 `apply` 内。
 这是从运行实例模型得出的实现建议，不代表框架会替模块全局资源兜底。
 
-来源：[首个插件](https://deepseek-harness.github.io/deepseek-harness/en/develop/basic/)、[Registry 源码](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/vendor/cordis/src/registry.ts)。
+来源：[首个插件](https://deepseek-harness.github.io/deepseek-harness/en/develop/basic/)、[Registry 源码](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/vendor/cordis/src/registry.ts)。
 
 ## 生命周期与依赖恢复
 
@@ -49,7 +49,7 @@ export function apply(ctx: Context) {
 没有日志不一定是启动崩溃：缺少服务时插件可一直 PENDING。
 若整个组合没有其他存活任务，PENDING 本身不会维持 Node 事件循环，进程可能安静地以 0 退出。
 
-来源：[生命周期教程](https://deepseek-harness.github.io/deepseek-harness/en/develop/cordis-tutorial/02-lifecycle-and-effects)、[服务教程](https://deepseek-harness.github.io/deepseek-harness/en/develop/cordis-tutorial/03-services)、[Fiber 源码](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/vendor/cordis/src/fiber.ts)、[Cordis 升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/docs/upgrade-guide/v0.2.2-rc.2/cordis-root-and-intercept-metadata/guide.md)。
+来源：[生命周期教程](https://deepseek-harness.github.io/deepseek-harness/en/develop/cordis-tutorial/02-lifecycle-and-effects)、[服务教程](https://deepseek-harness.github.io/deepseek-harness/en/develop/cordis-tutorial/03-services)、[Fiber 源码](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/vendor/cordis/src/fiber.ts)、[Cordis 升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/docs/upgrade-guide/v0.2.2-rc.2/cordis-root-and-intercept-metadata/guide.md)。
 
 ## effect 的获取与释放
 
@@ -95,7 +95,7 @@ ctx.effect(() => {
 不要用多个 effect 的注册顺序推断它们异步完成的顺序。
 当前源码还会先等待必要消费者完成卸载，再释放提供者资源，便于消费者在 teardown 中收尾。
 
-来源：[Fiber API](https://deepseek-harness.github.io/deepseek-harness/en/reference/cordis-api/fiber)、[生命周期契约](https://deepseek-harness.github.io/deepseek-harness/en/develop/framework/)、[Fiber 实现](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/vendor/cordis/src/fiber.ts)。
+来源：[Fiber API](https://deepseek-harness.github.io/deepseek-harness/en/reference/cordis-api/fiber)、[生命周期契约](https://deepseek-harness.github.io/deepseek-harness/en/develop/framework/)、[Fiber 实现](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/vendor/cordis/src/fiber.ts)。
 
 ## 子插件与可等待句柄
 
@@ -115,7 +115,7 @@ await fiber.dispose() // 等待所有异步释放和子插件卸载
 `fiber.restart()` 用当前配置重启；低层 `fiber.update()` 是配置更新钩子入口，持久化管理优先使用公开配置管理流程。
 不要把内存 update 当作已经写回 profile 的证据。
 
-来源：[Registry API 源码](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/vendor/cordis/src/registry.ts)、[Fiber 实现](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/vendor/cordis/src/fiber.ts)。
+来源：[Registry API 源码](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/vendor/cordis/src/registry.ts)、[Fiber 实现](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/vendor/cordis/src/fiber.ts)。
 
 ## Context 的作用域
 
@@ -130,7 +130,7 @@ Cordis `4.2.1`的破坏性运行时变更需特别注意：
 - **`ctx[Context.root]` 取代 `ctx.root`。** `ctx.root` 已移除，插件内读取 `ctx.root` 会抛出 `cannot get property "root" without inject`。需要访问根上下文时，须从 `@deepseek-ai/cordis` 值导入 `Context` 并读取 `ctx[Context.root]`（纯 JS 无导入场景可用 `ctx[Symbol.for('cordis.root')]`）。
 - **`ctx.isolate(name)` 不再回退到外层已注入服务。** 在隔离上下文下启动的子插件，或该隔离域自身撤回 `name` 提供后的读取，都会抛出 `cannot get property "<name>" without inject`。若隔离域内仍需外层插件的同名服务，须在隔离上下文内显式提供或改用未隔离上下文。
 
-来源：[Context API](https://deepseek-harness.github.io/deepseek-harness/en/reference/cordis-api/context)、[Context 源码](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/vendor/cordis/src/context.ts)、[Cordis 升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/docs/upgrade-guide/v0.2.2-rc.2/cordis-root-and-intercept-metadata/guide.md)。
+来源：[Context API](https://deepseek-harness.github.io/deepseek-harness/en/reference/cordis-api/context)、[Context 源码](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/vendor/cordis/src/context.ts)、[Cordis 升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/docs/upgrade-guide/v0.2.2-rc.2/cordis-root-and-intercept-metadata/guide.md)。
 
 ## 完成前的生命周期检查
 
@@ -138,6 +138,6 @@ Cordis `4.2.1`的破坏性运行时变更需特别注意：
 - 卸载后确认事件/工具/适配器不再可见，定时器、watcher、连接与后台任务已结束。
 - 用同一组合重新加载，确认没有重复注册与残余模块全局状态。
 - 若涉及异步释放，实际等待 `fiber.dispose()`，检查其结束后进程能正常退出。
-- HMR 需要加载 `@deepseek-ai/dsh-hmr` 并配置实际加载文件的 watch root；`root: []` 仅监听配置（在 `0.3.0-rc.4` 中原生监听 profile/home 的 `cordis.patch.yml` 及所有 `--patch` overlay）。HMR 在扫描受影响插件时只读取已求值/正在求值的模块（已缓存 ESM namespace 与 CJS exports），不会为检查导出而求值未加载模块；重新组合时会清理链接或求值失败遗留的未求值模块，使修复后的文件无需重启即可生效。若入口是 lib JS，只改 src TS 不会自动编译。真实 watcher、appReady、退出及卸载验收见 [profile-integration.md](profile-integration.md)。
+- HMR 需要加载 `@deepseek-ai/dsh-hmr` 并配置实际加载文件的 watch root；`root: []` 仅监听配置（在 `0.3.0-rc.5` 中原生监听 profile/home 的 `cordis.patch.yml` 及所有 `--patch` overlay）。HMR 在扫描受影响插件时只读取已求值/正在求值的模块（已缓存 ESM namespace 与 CJS exports），不会为检查导出而求值未加载模块；重新组合时会清理链接或求值失败遗留的未求值模块，使修复后的文件无需重启即可生效。若入口是 lib JS，只改 src TS 不会自动编译。真实 watcher、appReady、退出及卸载验收见 [profile-integration.md](profile-integration.md)。
 
-来源：[HMR 生命周期说明](https://deepseek-harness.github.io/deepseek-harness/en/develop/framework/)、[HMR 包说明](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/boot/hmr/README.md)。
+来源：[HMR 生命周期说明](https://deepseek-harness.github.io/deepseek-harness/en/develop/framework/)、[HMR 包说明](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/boot/hmr/README.md)。

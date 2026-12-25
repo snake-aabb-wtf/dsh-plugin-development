@@ -1,6 +1,6 @@
 # 工具高级契约：策略、后台任务、PTC 与 UI
 
-本页延续 [tools.md](tools.md)，基线为 DSH `0.3.0-rc.4`（`22a53e17f6b4c38096bfa655da76c46f2f9887b3`）。请按目标版本确认导出和组合方式。
+本页延续 [tools.md](tools.md)，基线为 DSH `0.3.0-rc.5`（`42235f1263a2e7bd2e07617d27f498dcbb77a261`）。请按目标版本确认导出和组合方式。
 网站 cookbook 与当前源码存在漂移，不能把不同版本接口拼接成一个示例。
 
 ## 1. 部署策略放在工具执行管道
@@ -48,7 +48,7 @@ guard 的 `reason` 会显示给模型，可选的 `info`（`ToolErrorInfo`）提
 隐私脱敏必须考虑 Native 文本、PTC value、metadata、持久日志四个表面。
 不要自动重试具有副作用的工具；先确认幂等性、部分提交和重复执行的语义。
 
-来源：[事件签名](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/core/tools/src/events.ts)、[post 决策与 guard 类型](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/core/tools/src/contracts.ts#L479-L525)、[结构化错误码](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/core/tools/src/error-codes.ts)。
+来源：[事件签名](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/core/tools/src/events.ts)、[post 决策与 guard 类型](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/core/tools/src/contracts.ts#L479-L525)、[结构化错误码](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/core/tools/src/error-codes.ts)。
 
 ## 2. 超时必须等待实际清理
 
@@ -61,7 +61,7 @@ guard 的 `reason` 会显示给模型，可选的 `info`（`ToolErrorInfo`）提
 `finalizeContent` 同步处理所有规范结果，包括绕过 post 的外层失败；返回 undefined 表示保留。
 它应是全函数且不抛错，不负责改 canonical value、错误身份或执行状态。
 
-来源：[Timeout policy 源码](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/guard/timeout-policy/src/index.ts)、[清理与取消回归测试](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/core/tools/tests/tools.spec.ts)。
+来源：[Timeout policy 源码](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/guard/timeout-policy/src/index.ts)、[清理与取消回归测试](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/core/tools/tests/tools.spec.ts)。
 
 ## 3. 后台任务必须由 jobs runtime 持有
 
@@ -125,7 +125,7 @@ function startExport(ctx: Context, exec: ToolRunContext,
 `start()` 的同步 starter 抛错时，生产者自己回收已分配的部分资源。
 本地 registry 不承诺进程重启后继续执行；持久日志不等于持久执行。
 
-来源：[JobSpec / JobHooks](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/jobs/jobs/src/types.ts)、[正式 Bash 生产者](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/shell/tool-bash/src/index.ts)、[JobKind 合并测试](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/jobs/jobs-local/tests/jobs.spec.ts)。
+来源：[JobSpec / JobHooks](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/jobs/jobs/src/types.ts)、[正式 Bash 生产者](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/shell/tool-bash/src/index.ts)、[JobKind 合并测试](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/jobs/jobs-local/tests/jobs.spec.ts)。
 
 ## 4. 输出流、通知与上下文
 
@@ -140,7 +140,7 @@ function startExport(ctx: Context, exec: ToolRunContext,
 不要照抄退役的 `{ kind: 'plugin', plugin: '...' }` wrapper 或省略当前消息标识要求。
 调用尚未结束时要随结果携带上下文，使用 `exec.deferContext()`，不要制造结果前的乱序注入。
 
-来源：[Job registry 契约](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/jobs/jobs/src/index.ts)、[Agent inbox 方法](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/core/agent/src/runtime-types.ts)。
+来源：[Job registry 契约](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/jobs/jobs/src/index.ts)、[Agent inbox 方法](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/core/agent/src/runtime-types.ts)。
 
 ## 5. PTC 自动使用同一份工具契约
 
@@ -168,7 +168,7 @@ canonical 中间值没有模型结果截断上限，不代表无限内存；生�
 只有外层程序日志和返回值跨模型输出上限；把巨大结果全打印会失去 PTC 的筛选收益。
 取消和超时可能保留已经完成的副作用；PTC 不会自动安全重放有副作用的整段程序。
 
-来源：[PTC 根注册表](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/core/tool-registry-ptc/README.md)、[生成的 SDK 契约](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/core/tool-registry-ptc/src/ts-types.ts)。
+来源：[PTC 根注册表](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/core/tool-registry-ptc/README.md)、[生成的 SDK 契约](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/core/tool-registry-ptc/src/ts-types.ts)。
 
 ## 6. Host 卡片与 Web Client 是两个消费路径
 
@@ -188,14 +188,14 @@ Web Client **不消费 Host 的 presentCall / presentResult**。
 `output.presentationMeta(args, value)` 保存有界领域事实，不能保存“选中了哪个 React 卡片”。
 本基线 native 和嵌套 PTC 都投影 metadata；网站 cookbook 的“嵌套调用跳过 projector”已落后。
 
-在 `0.3.0-rc.4` 上编写或维护 Web Client 插件时，还需注意四项前端契约变化：
+在 `0.3.0-rc.5` 上编写或维护 Web Client 插件时，还需注意四项前端契约变化：
 
 - **`immediately: true` 动态 Client 包与 `/client` 路径**：`@deepseek-ai/dsh-client-ui-slots`、`@deepseek-ai/dsh-client-ui-primitives`、`@deepseek-ai/dsh-client-ui-dockkit` 与 `@deepseek-ai/dsh-client-ui-react` 均为 `immediately: true` 动态插件包。引用类型、值或 `declare module` 扩充时推荐统一使用 `<package>/client`（Node 侧包根现在只是空的 Host 入口）；自定义完整 Web `cordis.yml` 必须显式列出它们的 row。外部插件不应直接 `require('@deepseek-ai/dsh-client-ui-primitives')` 依赖内部控件，而应使用 `--dsw-alias-*` 主题 token 实现自有控件以防上游变动导致 slot 崩溃。
 - **React 19 运行时**：Web 与 Desktop 客户端已升级为 React 19（由 `ui-react` 注入浏览器模块表，不再支持 React 18）。插件应在 manifest 中对齐 `react` / `react-dom` `^19.3.1` 与 `@types/react` `~19.3`，并在打包时将 `react`、`react/jsx-runtime`、`react-dom`、`react-dom/client` 保持 external。
 - **前端读取 Cordis 配置**：插件只需在 Host 侧声明一次 `Config`；Client 侧从 `@deepseek-ai/dsh-client-config/types` 使用 `import type` 引入 `SyncedConfig<C>`，在 `apply` 中以 `SyncedConfigRef`（`get()` / `getSnapshot` / `subscribe`）读取顶层 `.volatile()` 字段，或通过 `ctx.config.resolveConfigByPackage<C>(packageName)` 只读查询其他包的已同步配置，且需容错字段为 `undefined`。
 - **`dsh-client-ui-session-status` 拆分与长操作进度条**：`SessionStatus` / `SessionStatusSnapshot` / `UseSessionStatus` 及 `useSessionStatus` 已从 `@deepseek-ai/dsh-client-ui-session/client` 拆出至 `@deepseek-ai/dsh-client-ui-session-status/client`；读取 `ctx.uiSession.sessionStatus` 或使用 `useSessionStatus` 的插件必须在 Cordis `inject` 中声明 `'uiSession.sessionStatus'`（并在 `dsh.client.inject` 列出该包），自定义组合也要显式挂载该 row。此外，对用户等待或监视的耗时操作，UI 应显示进度条（有可度量进度时显示确定进度，否则显示不确定进度条）。
 
-来源：[中立卡片类型](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/core/tools/src/presentation.ts)、[Client 派生呈现决策](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/.agents/notes/archived/architecture/2026-08-23-client-derived-tool-presentation.md)、[Web slot 实例](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/client/ui-deliverables/src/client/index.ts)、[React 19 共享行](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/client/ui-react/README.md)、[Session 状态拆分](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/client/ui-session-status/README.md)、[前端配置同步类型](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/client/config/README.md)。
+来源：[中立卡片类型](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/core/tools/src/presentation.ts)、[Client 派生呈现决策](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/.agents/notes/archived/architecture/2026-08-23-client-derived-tool-presentation.md)、[Web slot 实例](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/client/ui-deliverables/src/client/index.ts)、[React 19 共享行](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/client/ui-react/README.md)、[Session 状态拆分](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/client/ui-session-status/README.md)、[前端配置同步类型](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/client/config/README.md)。
 
 ## 7. 高级能力的验收
 
@@ -206,10 +206,27 @@ Web Client **不消费 Host 的 presentCall / presentResult**。
 - cards：实时、刷新、日志重放、坏 metadata、缺 Client 插件均保持可读 fallback；React 19 无控制台告警。
 - assembled：按目标仓库政策补充真实 profile、Web 与 Session 证据；单元通过不证明产品可用。
 
-来源：[工具管道测试](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/core/tools/tests/tools.spec.ts)、[后台契约测试](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/jobs/jobs-local/tests/jobs.spec.ts)、[测试政策](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/docs/testing.md)。
+来源：[工具管道测试](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/core/tools/tests/tools.spec.ts)、[后台契约测试](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/jobs/jobs-local/tests/jobs.spec.ts)、[测试政策](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/docs/testing.md)。
 
 <a id="rc4-tools"></a>
 ## 阻塞提问与终端卡片
 
-- `ctx.userQuestions.ask({ questions, agent, timeoutMs })` 的超时由 Host 执行，取值为 1 至 2147483647 的整数毫秒。非法值报 `BAD_TIMEOUT`，没有答复方报 `NO_PROVIDER`，超时报 `ASK_TIMED_OUT`，问题不会进入会话投影。答复事件的 `timeout.id` 与 `wait` 互斥。所属 Agent 可通过 `watchTimeout(agent, id, signal)` 观察期限，用 `holdTimeout(agent, id)` 永久取消本次到期。`askTimed` 仍用 `attachWait` 认领前台等待，超时可返回 pending。自定义卡片分别处理 `QuestionCardSnapshot.autoReject` 与 `countdown`，审批卡片另有 `ApprovalCardInput.rejectCountdown`。[提问服务](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/interaction/user-questions/src/index.ts) · [问题卡片](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/client/ui-user-questions/src/client/contract/slots.ts) · [审批卡片](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/client/ui-approval/src/client/contract/slots.ts)
-- rc.4 内置一次性 `bash` 仍向模型声明 `description` 和 `command` 必填，执行与回放可省略 `description`，传空白字符串仍会失败。客户端在缺少描述时会结合结果的绝对 `meta.cwd` 识别一次性 Bash，不能仅凭缺少描述就认定是持久 Shell。这是内置工具的兼容处理，普通 `defineTool` 仍按字段 `required: true` 校验。[Bash 定义](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/shell/tool-bash/src/index.ts) · [终端卡片](https://github.com/deepseek-ai/deepseek-harness/blob/22a53e17f6b4c38096bfa655da76c46f2f9887b3/packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts)
+- `ctx.userQuestions.ask({ questions, agent, timeoutMs })` 的超时由 Host 执行，取值为 1 至 2147483647 的整数毫秒。非法值报 `BAD_TIMEOUT`，没有答复方报 `NO_PROVIDER`，超时报 `ASK_TIMED_OUT`，问题不会进入会话投影。答复事件的 `timeout.id` 与 `wait` 互斥。所属 Agent 可通过 `watchTimeout(agent, id, signal)` 观察期限，用 `holdTimeout(agent, id)` 永久取消本次到期。`askTimed` 仍用 `attachWait` 认领前台等待，超时可返回 pending。自定义卡片分别处理 `QuestionCardSnapshot.autoReject` 与 `countdown`，审批卡片另有 `ApprovalCardInput.rejectCountdown`。[提问服务](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/interaction/user-questions/src/index.ts) · [问题卡片](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/client/ui-user-questions/src/client/contract/slots.ts) · [审批卡片](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/client/ui-approval/src/client/contract/slots.ts)
+
+<a id="rc5-shell"></a>
+## 一次性 Shell 的参数与回放
+
+| 内置工具 | 模型看到的必填字段 | 执行和回放可省略 `description` 的起点 |
+| --- | --- | --- |
+| `bash` | `description`、`command` | `0.3.0-rc.4` |
+| `pwsh` | `description`、`command` | `0.3.0-rc.5` |
+
+新调用按模型说明提供 `description` 和 `command`。回放旧记录时，`command` 仍须是非空白字符串。若版本允许省略说明，可保留缺失状态，执行时传入空白字符串会校验失败。rc.5 的 `pwsh` 在没有说明时省略前台调用卡片的 `description` 和后台启动卡片的 `content`。这是内置工具对模型声明和执行参数的分别处理，普通插件仍须遵守 `defineTool` 的 `required: true`。
+
+### 在 Web 客户端显示结果
+
+- **省略说明。** 已返回结果的 `bash` 和 `pwsh` 只有在 `meta.cwd` 记录了绝对路径时才能据此识别为一次性调用。缺少这项证据时，可能是持久 Shell。即使已知会话目录，也要保留通用展示，避免虚构进程退出码。
+- **前台超时转后台。** 结构化结果使用 `value.kind === 'promoted'`。Web 回放遇到末行形如 `[still running after 3000ms; moved to background job pwsh-1]` 的提示时，和输出溢出预览一样保留可展开的原始输入输出，省略终端退出状态。中间行出现同样文字不足以判定转后台。用任务 ID 查询 `job_output`，确认任务结束后再报告结果。
+- **显式后台启动。** `run_in_background: true` 返回启动回执。成功启动时，Web 终端卡片保留命令和可用的工作目录，启动回执不提供命令的最终退出码。失败时保留错误信息。
+
+[Bash 定义](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/shell/tool-bash/src/index.ts) · [PowerShell 定义](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/shell/tool-pwsh/src/index.ts) · [终端卡片模型](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts) · [Web 展示](https://github.com/deepseek-ai/deepseek-harness/blob/42235f1263a2e7bd2e07617d27f498dcbb77a261/packages/client/ui-tool/src/client/tool/toolviews/bash-sample.tsx)

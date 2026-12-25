@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "current": "0.3.0-rc.4",
+  "current": "0.3.0-rc.5",
   "versions": {
     "0.1.2-rc.1": {
       "releaseTag": "dsh-v0.1.2-rc.1",
@@ -44,7 +44,9 @@
         "jobHandle": false,
         "projectContent": false,
         "jobError": false,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -87,6 +89,8 @@
       "client": {
         "sidebarSessionAction": false,
         "workspacePickerFactory": false,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -132,7 +136,9 @@
         "jobHandle": false,
         "projectContent": false,
         "jobError": false,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -175,6 +181,8 @@
       "client": {
         "sidebarSessionAction": false,
         "workspacePickerFactory": false,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -220,7 +228,9 @@
         "jobHandle": false,
         "projectContent": false,
         "jobError": false,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -263,6 +273,8 @@
       "client": {
         "sidebarSessionAction": false,
         "workspacePickerFactory": false,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -308,7 +320,9 @@
         "jobHandle": false,
         "projectContent": false,
         "jobError": false,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -351,6 +365,8 @@
       "client": {
         "sidebarSessionAction": false,
         "workspacePickerFactory": false,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -396,7 +412,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": false,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -442,6 +460,8 @@
       "client": {
         "sidebarSessionAction": false,
         "workspacePickerFactory": false,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -487,7 +507,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": false,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -533,6 +555,8 @@
       "client": {
         "sidebarSessionAction": false,
         "workspacePickerFactory": false,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -578,7 +602,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": false,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -624,6 +650,8 @@
       "client": {
         "sidebarSessionAction": false,
         "workspacePickerFactory": false,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -669,7 +697,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": false,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -715,6 +745,8 @@
       "client": {
         "sidebarSessionAction": false,
         "workspacePickerFactory": false,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -759,7 +791,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": false,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -805,6 +839,8 @@
       "client": {
         "sidebarSessionAction": false,
         "workspacePickerFactory": false,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -849,7 +885,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": false,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -895,6 +933,8 @@
       "client": {
         "sidebarSessionAction": false,
         "workspacePickerFactory": false,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -939,7 +979,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": false,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -985,6 +1027,8 @@
       "client": {
         "sidebarSessionAction": false,
         "workspacePickerFactory": false,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -1029,7 +1073,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": false,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -1075,6 +1121,8 @@
       "client": {
         "sidebarSessionAction": false,
         "workspacePickerFactory": false,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -1119,7 +1167,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": false,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -1165,6 +1215,8 @@
       "client": {
         "sidebarSessionAction": false,
         "workspacePickerFactory": false,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -1206,7 +1258,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": false,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -1252,6 +1306,8 @@
       "client": {
         "sidebarSessionAction": false,
         "workspacePickerFactory": false,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -1293,7 +1349,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": true,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -1339,6 +1397,8 @@
       "client": {
         "sidebarSessionAction": false,
         "workspacePickerFactory": false,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -1380,7 +1440,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": true,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -1426,6 +1488,8 @@
       "client": {
         "sidebarSessionAction": true,
         "workspacePickerFactory": true,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -1467,7 +1531,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": true,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -1513,6 +1579,8 @@
       "client": {
         "sidebarSessionAction": true,
         "workspacePickerFactory": true,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -1554,7 +1622,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": true,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -1600,6 +1670,8 @@
       "client": {
         "sidebarSessionAction": true,
         "workspacePickerFactory": true,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -1641,7 +1713,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": true,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -1687,6 +1761,8 @@
       "client": {
         "sidebarSessionAction": true,
         "workspacePickerFactory": true,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -1728,7 +1804,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": true,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -1777,6 +1855,8 @@
       "client": {
         "sidebarSessionAction": true,
         "workspacePickerFactory": true,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": false
       }
     },
@@ -1818,7 +1898,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": true,
-        "bashExecutionRequiresDescription": true
+        "bashExecutionRequiresDescription": true,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -1870,6 +1952,8 @@
       "client": {
         "sidebarSessionAction": true,
         "workspacePickerFactory": true,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
         "blockingQuestionTimeout": true
       }
     },
@@ -1911,7 +1995,9 @@
         "jobHandle": true,
         "projectContent": true,
         "jobError": true,
-        "bashExecutionRequiresDescription": false
+        "bashExecutionRequiresDescription": false,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": true
       },
       "cordis": {
         "effect": true,
@@ -1963,6 +2049,105 @@
       "client": {
         "sidebarSessionAction": true,
         "workspacePickerFactory": true,
+        "pwshOneShotFromRecordedCwd": false,
+        "shellPromotionWithoutExitStatus": false,
+        "blockingQuestionTimeout": true
+      }
+    },
+    "0.3.0-rc.5": {
+      "releaseTag": "dsh-v0.3.0-rc.5",
+      "commit": "42235f1263a2e7bd2e07617d27f498dcbb77a261",
+      "scaffoldVersions": {
+        "dsh": "^0.3.0-rc.5",
+        "node": "^24.22.3 || >=26.13.1",
+        "@deepseek-ai/cordis": "~4.2.1",
+        "@deepseek-ai/dsh-tools": "0.3.0-rc.5",
+        "@deepseek-ai/schemastery": "~3.20.1",
+        "typescript": "6.0.3"
+      },
+      "tools": {
+        "nativePackage": "@deepseek-ai/dsh-tool-registry-native",
+        "ptcPackage": "@deepseek-ai/dsh-tool-registry-ptc",
+        "rootMethod": "setRoot",
+        "integratedPtcService": null,
+        "toolsConfigModes": [],
+        "executeInput": "ToolBatchInput",
+        "defineTool": {
+          "requiredField": "required: true",
+          "executeReturns": "canonical",
+          "output": [
+            "schema",
+            "render"
+          ]
+        },
+        "parent": "ToolCallParent",
+        "registrationWhen": false,
+        "structuredGuardDenial": true,
+        "postBlockInfo": true,
+        "contextUnavailableError": true,
+        "nativeAllow": true,
+        "ptcMaxSubCallsPerMinute": true,
+        "nestedPresentationMeta": true,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "projectContent": true,
+        "jobError": true,
+        "bashExecutionRequiresDescription": false,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": false
+      },
+      "cordis": {
+        "effect": true,
+        "asyncDispose": true,
+        "emitSyncFailure": "AggregateError"
+      },
+      "hmr": {
+        "moduleReload": true,
+        "profilePatch": true,
+        "homePatch": true,
+        "cliPatch": true,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
+      },
+      "plugins": {
+        "cli": [
+          "add",
+          "remove",
+          "allow-version",
+          "version-exemptions",
+          "revoke-version"
+        ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "engines-or-peers",
+        "skippedBundles": true,
+        "enginesDshPrecedence": true,
+        "includePrerelease": true,
+        "bundleInfoField": "update",
+        "bundlePlatforms": true,
+        "wslPlatform": true,
+        "dshDoc": true
+      },
+      "llm": {
+        "constructorCode": "BuiltinLlmFailureCode",
+        "fromFailure": true,
+        "toolHistory": true,
+        "deepseekRefusal": "CONTENT_REFUSED"
+      },
+      "baseSearchProvider": null,
+      "webChatAllow": [
+        "web_search",
+        "web_fetch"
+      ],
+      "builtInCua": {
+        "enabled": true,
+        "offerSkill": true
+      },
+      "client": {
+        "sidebarSessionAction": true,
+        "workspacePickerFactory": true,
+        "pwshOneShotFromRecordedCwd": true,
+        "shellPromotionWithoutExitStatus": true,
         "blockingQuestionTimeout": true
       }
     }

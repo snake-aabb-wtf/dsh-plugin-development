@@ -35,7 +35,7 @@ class LegacyTests(unittest.TestCase):
     def test_complete_independent_snapshots(self):
         expected = {f"{series}-rc.{i}" for series, count in (
             ("0.1.2", 1), ("0.1.5", 3), ("0.1.7", 2),
-            ("0.2.0", 2), ("0.2.1", 5), ("0.2.2", 5), ("0.3.0", 3)
+            ("0.2.0", 2), ("0.2.1", 5), ("0.2.2", 5), ("0.3.0", 4)
         ) for i in range(1, count + 1)}
         self.assertTrue(expected <= self.versions.keys())
         self.assertEqual(set(self.versions), {p.name for p in LEGACY.iterdir() if p.is_dir()})
@@ -155,7 +155,7 @@ class LegacyTests(unittest.TestCase):
         self.assertEqual(one["baseSearchProvider"], "deepseek-official")
         self.assertEqual(four["baseSearchProvider"], "deepseek-search-api")
         self.assertIsNone(five["baseSearchProvider"])
-        r1, r2, r3, r4 = (rows[f"0.3.0-rc.{i}"] for i in range(1, 5))
+        r1, r2, r3, r4, r5 = (rows[f"0.3.0-rc.{i}"] for i in range(1, 6))
         for row, method, emit, watch in ((five, "setExecutor", "fail-fast", False),
                                          (r1, "setRoot", "AggregateError", True)):
             self.assertEqual(row["tools"]["rootMethod"], method)
@@ -168,7 +168,13 @@ class LegacyTests(unittest.TestCase):
         self.assertTrue(r3["builtInCua"]["enabled"])
         self.assertEqual(r3["webChatAllow"], ["web_search", "web_fetch"])
         self.assertTrue(r3["tools"]["bashExecutionRequiresDescription"])
-        self.assertFalse(r4["tools"]["bashExecutionRequiresDescription"])
+        for row in (r4, r5):
+            self.assertFalse(row["tools"]["bashExecutionRequiresDescription"])
+            self.assertTrue(row["tools"]["pwshModelRequiresDescription"])
+        for row, supported in ((r4, False), (r5, True)):
+            self.assertIs(row["tools"]["pwshExecutionRequiresDescription"], not supported)
+            self.assertIs(row["client"]["pwshOneShotFromRecordedCwd"], supported)
+            self.assertIs(row["client"]["shellPromotionWithoutExitStatus"], supported)
 
     def test_target_and_standalone_generation(self):
         for version in [*self.versions, self.current]:

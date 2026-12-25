@@ -25,6 +25,7 @@
 | `0.3.0-rc.1` | [完整指南](0.3.0-rc.1/GUIDE.md) | [变更](0.3.0-rc.1/CHANGELOG.md) | `tool-registry-native`，启用 HMR 后监听 `--patch` |
 | `0.3.0-rc.2` | [完整指南](0.3.0-rc.2/GUIDE.md) | [变更](0.3.0-rc.2/CHANGELOG.md) | 电脑操作改为内置配置，Native 根尚无 `allow` |
 | `0.3.0-rc.3` | [完整指南](0.3.0-rc.3/GUIDE.md) | [变更](0.3.0-rc.3/CHANGELOG.md) | 新增 `allow`，内置 Chat 限制工具，Bash 需要描述 |
+| `0.3.0-rc.4` | [完整指南](0.3.0-rc.4/GUIDE.md) | [变更](0.3.0-rc.4/CHANGELOG.md) | 执行和回放一次性 `bash` 时可省略 `description`，`pwsh` 仍须提供 |
 
 <a id="tool-versions"></a>
 ## 选择工具调用接口
@@ -52,12 +53,12 @@ python -c "import json, pathlib; rows=json.loads(pathlib.Path('legacy/compatibil
 | 字段 | 适用范围 |
 | --- | --- |
 | `scaffoldVersions` | 与对应快照的 `assets/versions.example.json` 一致。范围表示声明值，实际解析版本以锁文件为准。 |
-| `tools` | Native 与 PTC 包、注册方法、`defineTool`、执行身份、guard、后台任务及调用限制。`nestedPresentationMeta` 表示嵌套 PTC 子调用是否会执行 `output.presentationMeta`，在已收录的 `0.1.x` 和 `0.2.0` 中为 `false`，从 `0.2.1` 开始为 `true`。`rootMethod: null` 表示工具服务内置调度。`toolsConfigModes` 只列 `dsh-tools` 自身的 `mode` 选项，空数组表示不使用该字段。`jobOwner` 和 `jobHandle` 描述 owner 类型及 `run` 是否接收句柄。`projectContent` 标识该投影钩子。`integratedPtcService` 表示内置调度使用的服务名，独立调度时为 `null`。`bashExecutionRequiresDescription` 只描述内置一次性 Bash 的执行校验。 |
+| `tools` | Native 与 PTC 包、注册方法、`defineTool`、执行身份、guard、后台任务及调用限制。`nestedPresentationMeta` 表示嵌套 PTC 子调用是否会执行 `output.presentationMeta`，在已收录的 `0.1.x` 和 `0.2.0` 中为 `false`，从 `0.2.1` 开始为 `true`。`rootMethod: null` 表示工具服务内置调度。`toolsConfigModes` 只列 `dsh-tools` 自身的 `mode` 选项，空数组表示不使用该字段。`jobOwner` 和 `jobHandle` 描述 owner 类型及 `run` 是否接收句柄。`projectContent` 标识该投影钩子。`integratedPtcService` 表示内置调度使用的服务名，独立调度时为 `null`。`bashExecutionRequiresDescription` 和 `pwshExecutionRequiresDescription` 分别描述内置一次性 Bash 与 PowerShell 的执行校验。`pwshModelRequiresDescription` 单独记录模型侧的必填声明。 |
 | `cordis` | effect、异步释放和 `emit` 的同步错误行为。`fail-fast` 表示同步抛错会中断派发，`AggregateError` 表示派发后再汇总错误。 |
 | `hmr` | `package` 是热重载插件包，`bundleList` 表示能否监听 profile 的 bundle 列表。`cliPatch` 专指运行期间编辑 `--patch` 文件，所有收录版本均可在启动时读取该文件。 |
 | `plugins` | CLI 常用子命令、版本判定、平台、管理器字段及随附技能。`bundleInfoField: null` 表示没有 `updatable` 或 `update`。`bundlePlatforms` 标识加载器是否检查 bundle 平台清单。`pluginManager` 表示是否提供独立管理器，`bundlePatchArray` 表示是否支持路径数组，`skippedBundles` 表示返回对象是否有跳过清单。`versionCheck` 取值为 `none`、`peers` 或 `engines-or-peers`。未做版本检查时 `includePrerelease` 为 `null`。 |
 | `llm` | 记录错误构造和 DeepSeek 流式拒答分类。`toolHistory` 标识生成选项能否传入工具历史。`deepseekRefusal: null` 表示早期 Chat Completions 使用 `finish_reason`，没有 Messages 的 `delta.stop_reason`。 |
-| `client` | 侧栏、工作区扩展点和阻塞提问超时。`webChatAllow` 为 Web 内置 Chat 的显式允许列表，`null` 表示未发现此列表，不能据此推断工具全部可用。 |
+| `client` | 侧栏、工作区扩展点和阻塞提问超时。`pwshOneShotFromRecordedCwd` 表示可凭结果记录的绝对工作目录识别省略说明的一次性 PowerShell。`shellPromotionWithoutExitStatus` 表示前台命令超时转后台后，终端视图不会推断退出码。`webChatAllow` 为 Web 内置 Chat 的显式允许列表，`null` 表示未发现此列表，不能据此推断工具全部可用。 |
 | `baseSearchProvider`、`builtInCua` | `null` 分别表示基础组合没有固定搜索提供方、该版本未采用内置 CUA 迁移机制。开关值是配置默认值，用户覆盖与平台限制仍然有效。 |
 
 矩阵描述发布源码中的接口和默认值。具体部署还需检查实际预设、插件依赖和运行时授权。查询未收录版本时应查该版发行源码。各版的实测范围见对应的 `references/sources-and-versions.md`。

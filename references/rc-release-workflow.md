@@ -74,7 +74,7 @@ python scripts/sync_rc.py diff-guides \
 `diff-guides` 同时对以下关键上游路径执行 `git diff --stat` / `--numstat` 汇总：
 
 - `packages/bundle/web-app/presets`、`packages/bundle/sdk-preset/presets`、`packages/context/working-directory-context/src`
-- `packages/interaction/user-questions/src`、`packages/shell/tool-bash/src` 和 `packages/client/` 下的 `ui-tool`、`ui-user-questions`、`ui-approval` 源码目录
+- `packages/interaction/user-questions/src`、`packages/shell/tool-bash/src`、`packages/shell/tool-pwsh/src` 和 `packages/client/` 下的 `ui-tool`、`ui-user-questions`、`ui-approval` 源码目录
 - `packages/core/tools`、`packages/core/tool-registry-*`、`packages/core/tool-executor-*`
 - `vendor/cordis/src`
 - `packages/boot/app-boot`、`packages/boot/hmr`
@@ -100,11 +100,11 @@ python scripts/sync_rc.py inspect-npm --version <ver> --json
 ### 3.2 `engines.dsh` 范围与 dist-tag 规则
 
 - **`^X.Y.Z-rc.N` vs 精确固定。** 遵循上游 `dsh-doc/references/dsh-version.md`：
-  - 默认采用带预发布后缀的插入符范围 `^X.Y.Z-rc.N`（例如 `^0.3.0-rc.4`），它接受 `0.3.0-rc.4`、后续同系列 `0.3.0-rc.N` 及 `0.3.x`，同时拒绝 `0.4.0`；注意 `^0.3.0` 会**拒绝** `0.3.0-rc.4`。
+  - 默认采用带预发布后缀的插入符范围 `^X.Y.Z-rc.N`（例如 `^0.3.0-rc.5`），它接受 `0.3.0-rc.5`、后续同系列 `0.3.0-rc.N` 及 `0.3.x`，同时拒绝 `0.4.0`；注意 `^0.3.0` 会**拒绝** `0.3.0-rc.5`。
   - 仅在需要把示例或产物严格锁死到单一 RC 构建时，才向 `inspect-npm` 传入 `--exact-dsh`（写入 `X.Y.Z-rc.N`）。
   - 声明 `engines.dsh` 后由其单独决定兼容性，不再回退检查 `peerDependencies` 中的 DSH 包范围；禁止空值、`*`、`latest` 或 `workspace:`。
-- **`@deepseek-ai/dsh-tools` `next` 标签陷阱。** `@deepseek-ai/dsh-tools` 的 npm `latest` 标签可能长期滞后于 `next`（例如 `latest` 停留在 `0.0.1-rc.1`，而 `next` 为 `0.3.0-rc.4`）。绝不能无版本号安装或依据 `@deepseek-ai/dsh` 的 `latest` 推断；始终核实目标版本已发布并显式写入精确版本。
-- **Cordis / Schemastery / Node / TypeScript。** `@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 的 `next` 可能停留在早于 `latest` 的旧 alpha，应以 `@deepseek-ai/dsh@<ver>` 的依赖范围解析结果为准；同步核对 `engines.node`（例如 `0.3.0-rc.4` 为 `^24.22.3 || >=26.13.1`）与上游根 `package.json` 的 `typescript` 版本。
+- **`@deepseek-ai/dsh-tools` `next` 标签陷阱。** `@deepseek-ai/dsh-tools` 的 npm `latest` 标签可能长期滞后于 `next`（例如 `latest` 停留在 `0.0.1-rc.1`，而 `next` 为 `0.3.0-rc.5`）。绝不能无版本号安装或依据 `@deepseek-ai/dsh` 的 `latest` 推断；始终核实目标版本已发布并显式写入精确版本。
+- **Cordis / Schemastery / Node / TypeScript。** `@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 的 `next` 可能停留在早于 `latest` 的旧 alpha，应以 `@deepseek-ai/dsh@<ver>` 的依赖范围解析结果为准；同步核对 `engines.node`（例如 `0.3.0-rc.5` 为 `^24.22.3 || >=26.13.1`）与上游根 `package.json` 的 `typescript` 版本。
 
 ### 3.3 在更新基线前归档现有版本
 
@@ -147,6 +147,7 @@ python scripts/sync_rc.py apply-versions \
 | 上游变更面 / 指南关键词 | 受影响的 Skill 文件 | 更新重点 |
 | --- | --- | --- |
 | `packages/core/tools`、`tool-registry-*`、`tool-executor-*`、`ptc` | [tools.md](tools.md)、[tool-advanced.md](tool-advanced.md)、`assets/tool-plugin/src/index.ts`、`assets/tool-plugin/tests/plugin.test.mjs` | `defineTool` 参数/输出 DSL、`render`、错误码、PTC / native registry 拆分、取消/策略/UI 契约 |
+| `tool-bash`、`tool-pwsh`、`ui-tool` | [tool-advanced.md](tool-advanced.md)、`scripts/build_compatibility.py`、`tests/source_contracts.test.mjs` | 区分模型声明、执行与回放校验，检查工作目录、后台启动和超时转后台的结果展示 |
 | `vendor/cordis/src`、`emit`、`loader`、`service`、`inject` | [runtime.md](runtime.md)、[services-events.md](services-events.md)、[basics-config.md](basics-config.md)、`tests/source_contracts.test.mjs` | `ctx.effect`、`inject`、事件签名、disposer、Cordis 源码契约测试 |
 | `packages/boot/app-boot`、`bundle`、`profile`、`engines.node`、`engines.dsh` | [packaging.md](packaging.md)、[profile-integration.md](profile-integration.md)、`assets/versions.example.json`、`assets/baseline.json`、`scripts/audit_bundle.py`、`tests/source_contracts.test.mjs` | `dsh.bundle.patch`、相对路径锚定、`engines.dsh` 校验、`skippedBundles`、profile 解析契约 |
 | `packages/boot/hmr`、`reload`、`watch` | [runtime.md](runtime.md)、[profile-integration.md](profile-integration.md) | `--patch` 文件监听、重载行为与资源释放要求 |
@@ -167,7 +168,7 @@ python scripts/sync_rc.py apply-versions \
 python -m unittest discover -s tests -v
 ```
 
-覆盖 `tests/test_tools.py`（脚手架与静态审计）及 `tests/test_sync_rc.py`（RC 标签解析排序、`discover`、frontmatter 与影响面映射、npm 载荷分析、`apply-versions` 原子写入）。若处于受限 Windows 沙箱，可先设置 `DSH_SKILL_TEST_TMP`。
+覆盖 `tests/test_tools.py`（脚手架与静态审计）、`tests/test_legacy.py`（历史快照、版本选择与矩阵边界）及 `tests/test_sync_rc.py`（RC 标签解析排序、`discover`、frontmatter 与影响面映射、npm 载荷分析、`apply-versions` 原子写入）。若处于受限 Windows 沙箱，可先设置 `DSH_SKILL_TEST_TMP`。
 
 ### Tier 2：上游源码契约测试
 
@@ -179,7 +180,7 @@ DSH_SOURCE_ROOT="<dsh-repo>" node --test tests/source_contracts.test.mjs
 $env:DSH_SOURCE_ROOT = "<dsh-repo>"; node --test tests/source_contracts.test.mjs
 ```
 
-要求 Node 版本满足目标 `baseline.json` 的 `nodeRange`（例如当前 `0.3.0-rc.4` 为 `^24.22.3 || >=26.13.1`）。确认输出中所有契约用例实际运行通过，而不是因 `DSH_SOURCE_ROOT` 未设置被跳过（SKIP）。
+要求 Node 版本满足目标 `baseline.json` 的 `nodeRange`（例如当前 `0.3.0-rc.5` 为 `^24.22.3 || >=26.13.1`）。确认输出中所有契约用例实际运行通过，而不是因 `DSH_SOURCE_ROOT` 未设置被跳过（SKIP）。
 
 ### Tier 3：端到端脚手架、真实 npm 构建/打包、静态审计与隔离 profile 验证
 

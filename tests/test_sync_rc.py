@@ -188,6 +188,8 @@ class FrontmatterAndImpactTests(SyncRcTestBase):
         for slug in ("computer-use-skill", "cua-default-enabled"):
             files = sync_rc.map_guide_to_skill_files(f"docs/upgrade-guide/v0.3.0-rc.2/{slug}/guide.md")
             self.assertIn("references/packaging.md", files)
+        files = sync_rc.map_guide_to_skill_files("docs/upgrade-guide/v0.3.0-rc.4/pwsh-description/guide.md")
+        self.assertIn("references/tool-advanced.md", files)
         tools_files = sync_rc.map_guide_to_skill_files(
             "docs/upgrade-guide/v0.2.2-rc.5/ptc-bootstrap-protocol/guide.md",
             "Changes PTC tool bootstrap protocol.",
@@ -255,6 +257,9 @@ class FrontmatterAndImpactTests(SyncRcTestBase):
         (repo / "packages" / "core" / "tools" / "src" / "index.ts").write_text("export const v = 2;\n", encoding="utf-8")
         (repo / "packages" / "boot" / "app-boot" / "src").mkdir(parents=True)
         (repo / "packages" / "boot" / "app-boot" / "src" / "profile.ts").write_text("export const p = 1;\n", encoding="utf-8")
+        pwsh = repo / "packages" / "shell" / "tool-pwsh" / "src"
+        pwsh.mkdir(parents=True)
+        (pwsh / "index.ts").write_text("export const pwsh = true;\n", encoding="utf-8")
         new_guide = repo / "docs" / "upgrade-guide" / "v0.2.2-rc.5" / "ptc-tool-registry"
         new_guide.mkdir(parents=True)
         (new_guide / "guide.md").write_text(
@@ -292,7 +297,11 @@ class FrontmatterAndImpactTests(SyncRcTestBase):
         self.assertTrue(by_slug["ptc-tool-registry"]["inUpgradeWindow"])
         self.assertIn("references/tools.md", by_slug["ptc-tool-registry"]["affectedSkillFiles"])
         self.assertFalse(by_slug["legacy-note"]["inUpgradeWindow"])
-        self.assertEqual(report["changedSurfaceCount"], 2)
+        self.assertEqual(report["changedSurfaceCount"], 3)
+        shell = next(s for s in report["surfaces"] if s["surface"] == "packages/shell/tool-pwsh/src")
+        self.assertEqual(shell["filesChanged"], 1)
+        self.assertIn("scripts/build_compatibility.py", shell["affectedSkillFiles"])
+        self.assertIn("tests/source_contracts.test.mjs", shell["affectedSkillFiles"])
 
         # Markdown output
         res_md = self.run_cli(

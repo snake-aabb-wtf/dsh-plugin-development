@@ -5,9 +5,10 @@
  *
  * Pure readers and selected job methods execute verbatim extracted source after
  * Node's TypeScript stripping. External profile resolution/compatibility and job
- * scope/policy/session logging are explicit stubs. Cordis and Cosmokit load raw
- * checkout source through Node hooks. This is not full launcher, live producer,
- * output pump, or plugin lifecycle integration, and installs no dependencies.
+ * scope/policy/session logging, shell escalation and spill detection are stubbed.
+ * Cordis and Cosmokit load raw checkout source through Node hooks. These tests
+ * install no dependencies and omit full launcher, live producer, output pump,
+ * and plugin lifecycle integration.
  */
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -33,6 +34,9 @@ if (!sourceRoot) {
     major > 26
   assert.ok(supportedNode, 'source tests require Node ^24.22.3 || >=26.13.1')
   assert.ok(fs.existsSync(path.join(sourceRoot, boot, 'index.ts')), 'DSH_SOURCE_ROOT must name a DSH source checkout')
+
+  const { version: baselineVersion } = JSON.parse(fs.readFileSync(new URL('../assets/baseline.json', import.meta.url), 'utf8'))
+  assert.equal(JSON.parse(source('package.json')).version, baselineVersion, 'use the release matching assets/baseline.json')
 
   // Node 26 dropped stripTypeScriptTypes({ mode: 'transform' }) in favor of
   // strip-only mode, which rejects TypeScript enums, namespaces, and
@@ -398,35 +402,35 @@ if (!sourceRoot) {
       satisfies(version, range, opts) {
         assert.equal(opts?.includePrerelease, true)
         if (range === version) return true
-        return range === '^0.3.0-rc.4' && version === '0.3.0-rc.4'
+        return range === '^' + baselineVersion && version === baselineVersion
       },
     }
     const { evaluatePluginCompatibility } = functions(
       boot + 'plugin-compatibility.ts',
       ['objectOf', 'runtimeVersionOf', 'identityField', 'satisfies', 'unmetRequirements', 'evaluatePluginCompatibility'],
-      { semver, getDshRuntimeVersion: () => '0.3.0-rc.4' },
+      { semver, getDshRuntimeVersion: () => baselineVersion },
     )
 
     // Own engines.dsh decides alone even if a @deepseek-ai/dsh-* peer mismatches.
     assert.equal(evaluatePluginCompatibility({
       name: 'demo', version: '1.0.0',
-      engines: { dsh: '^0.3.0-rc.4' },
+      engines: { dsh: '^' + baselineVersion },
       peerDependencies: { '@deepseek-ai/dsh-tools': '^0.2.2-rc.5' },
-    }, {}, '0.3.0-rc.4'), undefined)
+    }, {}, baselineVersion), undefined)
 
     // workspace:^ is accepted for @deepseek-ai/dsh-* peers when engines.dsh is absent.
     assert.equal(evaluatePluginCompatibility({
       name: 'demo', version: '1.0.0',
       peerDependencies: { '@deepseek-ai/dsh-tools': 'workspace:^' },
-    }, {}, '0.3.0-rc.4'), undefined)
+    }, {}, baselineVersion), undefined)
 
     // workspace:^ in engines.dsh is always rejected as unmet.
     const workspaceEngine = evaluatePluginCompatibility({
       name: 'demo', version: '1.0.0',
       engines: { dsh: 'workspace:^' },
-    }, {}, '0.3.0-rc.4')
+    }, {}, baselineVersion)
     assert.deepEqual(workspaceEngine, {
-      name: 'demo', version: '1.0.0', runtimeVersion: '0.3.0-rc.4',
+      name: 'demo', version: '1.0.0', runtimeVersion: baselineVersion,
       requirements: { 'engines.dsh': 'workspace:^' }, exempted: false,
     })
 
@@ -434,14 +438,14 @@ if (!sourceRoot) {
     const exempted = evaluatePluginCompatibility({
       name: 'demo', version: '1.0.0',
       engines: { dsh: '^0.2.2-rc.5' },
-    }, { 'demo@1.0.0': ['0.3.0-rc.4'] }, '0.3.0-rc.4')
+    }, { 'demo@1.0.0': [baselineVersion] }, baselineVersion)
     assert.deepEqual(exempted, {
-      name: 'demo', version: '1.0.0', runtimeVersion: '0.3.0-rc.4',
+      name: 'demo', version: '1.0.0', runtimeVersion: baselineVersion,
       requirements: { 'engines.dsh': '^0.2.2-rc.5' }, exempted: true,
     })
   })
 
-  test('upstream 0.3.0-rc.4 core service inject graph and composable tool registries', () => {
+  test('upstream core service inject graph and composable tool registries', () => {
     const toolsSource = source('packages/core/tools/src/index.ts')
     assert.match(toolsSource, /export class ToolsService extends Service implements ToolRegistry/)
     assert.match(toolsSource, /static inject = \['systemPrompt'\]/)
@@ -458,7 +462,7 @@ if (!sourceRoot) {
     assert.equal(
       fs.existsSync(path.join(sourceRoot, 'packages/core/tool-executor-native')),
       false,
-      'legacy tool-executor-native package must be absent in 0.3.0-rc.4',
+      'legacy tool-executor-native package must be absent in the target release',
     )
 
     const systemPromptPath = path.join(sourceRoot, 'packages/core/system-prompt/src/index.ts')
@@ -543,6 +547,62 @@ if (!sourceRoot) {
     })
     return { registry, owner, done, cancels, events, job: registry.store.get(id) }
   }
+
+  test('pwsh advertises both fields but its execution validator accepts omitted descriptions', () => {
+    const file = 'packages/shell/tool-pwsh/src/index.ts'
+    assert.match(source(file), /parameters: \{ \.\.\.tool\.parameters, required: \['description', 'command'\]/)
+    const { validatePwshArgs } = functions(file, ['rejectUnadvertisedArgs', 'validatePwshArgs'], {
+      ToolArgsError: Error, validateEscalationArgs() {},
+    })
+    const validate = args => validatePwshArgs(args, { escalation: false, background: true })
+    const command = 'Get-Location'
+    validate({ command })
+    validate({ command, run_in_background: true })
+    validate({ command, description: 'Show the current directory' })
+    assert.throws(() => validate({ command, description: '  ' }), /invalid description/)
+    assert.throws(() => validate({ command: ' ' }), /invalid command/)
+  })
+
+  test('terminal cards use recorded cwd for one-shot shells and never infer exit on promotion', () => {
+    const models = 'packages/client/ui-tool/src/client/tool/models/'
+    const file = models + 'terminal-card-model.ts'
+    const marker = source(file).match(/^const PROMOTED_MARKER = .+$/m)
+    assert.ok(marker, 'review the upstream background promotion marker')
+    const { isAbsoluteWorkspacePath } = functions('packages/util/workspace-path/src/index.ts',
+      ['isWindowsStylePath', 'isAbsoluteWorkspacePath'])
+    const { recordedAbsolutePath } = functions(models + 'recorded-path.ts', ['recordedAbsolutePath'], { isAbsoluteWorkspacePath })
+    const { parsedToolCall, singleResultText } = functions(models + 'raw-tool-call.ts',
+      ['parsedToolCall', 'singleResultText'], { parsedCalls: new WeakMap() })
+    const { isStatuslessShellCall, terminalCardModel } = functions(file, [
+      'shellCall', 'resolveTerminalCwd', 'parseExitStatus', 'isStatuslessShellCall', 'terminalCardModel',
+    ], {
+      parsedToolCall, singleResultText, recordedAbsolutePath, hasSpillNotice: () => false,
+      PROMOTED_MARKER: evaluate(marker[0], 'PROMOTED_MARKER'),
+    })
+    for (const name of ['bash', 'pwsh']) {
+      const cwd = name === 'bash' ? '/work' : 'C:\\work'
+      const settled = (text, args = {}) => ({
+        kind: 'tool-result', call: { name, argsRaw: JSON.stringify({ command: 'pwd', ...args }) },
+        meta: { cwd }, isError: false, content: [{ type: 'text', text }],
+      })
+      const done = settled('output\n[exit code: 7]')
+      const model = terminalCardModel(done)
+      assert.equal(model.copy.description, undefined)
+      assert.equal(model.card.cwd, cwd)
+      assert.equal(model.card.exitCode, 7)
+      for (const meta of [undefined, { cwd: 'relative' }]) {
+        assert.equal(terminalCardModel({ ...done, meta }, cwd), null)
+      }
+      const promoted = 'partial\n[still running after 3000ms; moved to background job ' + name + '-1]'
+      assert.equal(isStatuslessShellCall(settled(promoted)), true)
+      assert.equal(terminalCardModel(settled(promoted)), null)
+      assert.equal(terminalCardModel(settled(promoted, { description: 'Show current directory' })), null)
+      assert.equal(isStatuslessShellCall(settled(promoted + '\nmore output')), false)
+      const launched = settled('job started', { run_in_background: true })
+      assert.equal(isStatuslessShellCall(launched), false)
+      assert.deepEqual(terminalCardModel(launched).card, { cwd, running: false, background: true })
+    }
+  })
 
   test('kill returns requested/stopping while the producer done and record settlement remain pending', async () => {
     const { registry, job, done, cancels, events } = jobHarness()

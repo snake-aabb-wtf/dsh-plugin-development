@@ -51,6 +51,8 @@ REQUIRED_VERSION_KEYS = (
     "typescript",
 )
 
+SHELL_TARGETS = ("references/tool-advanced.md", "tests/source_contracts.test.mjs", "scripts/build_compatibility.py")
+
 UPSTREAM_SURFACES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("packages/core/tools", ("references/tools.md", "references/tool-advanced.md", "assets/tool-plugin/src/index.ts")),
     ("packages/core/tool-registry-*", ("references/tools.md", "references/tool-advanced.md", "tests/source_contracts.test.mjs")),
@@ -58,8 +60,9 @@ UPSTREAM_SURFACES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("packages/bundle/sdk-preset/presets", ("references/tools.md", "references/profile-integration.md")),
     ("packages/context/working-directory-context/src", ("references/tools.md",)),
     ("packages/interaction/user-questions/src", ("references/tool-advanced.md",)),
-    ("packages/shell/tool-bash/src", ("references/tool-advanced.md",)),
-    ("packages/client/ui-tool/src", ("references/tool-advanced.md",)),
+    ("packages/shell/tool-bash/src", SHELL_TARGETS),
+    ("packages/shell/tool-pwsh/src", SHELL_TARGETS),
+    ("packages/client/ui-tool/src", SHELL_TARGETS),
     ("packages/client/ui-user-questions/src", ("references/tool-advanced.md",)),
     ("packages/client/ui-approval/src", ("references/tool-advanced.md",)),
     ("packages/core/tool-executor-*", ("references/tools.md", "references/tool-advanced.md")),
@@ -74,6 +77,7 @@ UPSTREAM_SURFACES: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 GUIDE_IMPACT_RULES: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = (
+    (re.compile(r"\b(bash|pwsh|powershell)\b", re.IGNORECASE), SHELL_TARGETS),
     (
         re.compile(r"\b(cua|computer-use)\b", re.IGNORECASE),
         ("references/packaging.md", "references/sources-and-versions.md"),
@@ -1209,7 +1213,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_discover.set_defaults(func=cmd_discover)
 
     p_npm = sub.add_parser("inspect-npm", help="Inspect npm registry metadata for a target DSH RC version")
-    p_npm.add_argument("--version", required=True, help="Target DSH version, e.g. 0.3.0-rc.4")
+    p_npm.add_argument("--version", required=True, help="Target DSH version, e.g. 0.3.0-rc.5")
     p_npm.add_argument(
         "--exact-dsh",
         action="store_true",
@@ -1228,8 +1232,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_diff = sub.add_parser("diff-guides", help="Diff upstream upgrade guides and plugin surfaces across tags")
     p_diff.add_argument("--source", required=True, type=Path, help="Local deepseek-harness git checkout")
-    p_diff.add_argument("--from", dest="from_tag", required=True, help="Base release tag (e.g. dsh-v0.3.0-rc.2)")
-    p_diff.add_argument("--to", dest="to_tag", required=True, help="Target release tag (e.g. dsh-v0.3.0-rc.4)")
+    p_diff.add_argument("--from", dest="from_tag", required=True, help="Base release tag (e.g. dsh-v0.3.0-rc.4)")
+    p_diff.add_argument("--to", dest="to_tag", required=True, help="Target release tag (e.g. dsh-v0.3.0-rc.5)")
     p_diff.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
     p_diff.set_defaults(func=cmd_diff_guides)
 
@@ -1239,8 +1243,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_archive.set_defaults(func=cmd_archive)
 
     p_apply = sub.add_parser("apply-versions", help="Preview or atomically update baseline.json & versions.example.json")
-    p_apply.add_argument("--tag", required=True, help="Release tag, e.g. dsh-v0.3.0-rc.4")
-    p_apply.add_argument("--version", required=True, help="Release version, e.g. 0.3.0-rc.4")
+    p_apply.add_argument("--tag", required=True, help="Release tag, e.g. dsh-v0.3.0-rc.5")
+    p_apply.add_argument("--version", required=True, help="Release version, e.g. 0.3.0-rc.5")
     p_apply.add_argument("--commit", required=True, help="Full or abbreviated git commit SHA")
     p_apply.add_argument(
         "--versions-json",

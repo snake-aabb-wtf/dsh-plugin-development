@@ -31,6 +31,8 @@ FILES = {
     "llmTypes": "packages/llm/llm/src/types.ts",
     "deepseek": "packages/llm/llm-deepseek/src/translate.ts",
     "bash": "packages/shell/tool-bash/src/index.ts",
+    "pwsh": "packages/shell/tool-pwsh/src/index.ts",
+    "terminal": "packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts",
     "base": "packages/bundle/base/cordis.patch.yml",
     "sidebar": "packages/client/ui-sidebar/src/client/contract/slots.ts",
     "workspace": "packages/client/ui-workspace/src/client/contract/slots.ts",
@@ -168,6 +170,24 @@ def capabilities(s: dict[str, str]) -> dict:
         require("deepseek", "default: return malformed(", "MALFORMED_RESPONSE")
         refusal = "CONTENT_REFUSED" if "delta.stop_reason === 'refusal'" in s["deepseek"] else "MALFORMED_RESPONSE"
     bash_optional = variant("bash", "args.description?.trim()", "args.description.trim()")
+    pwsh_optional = variant("pwsh", "args.description?.trim()", "args.description.trim()")
+    # Model-facing required fields are independent of execution and replay validation.
+    if pwsh_optional:
+        require("pwsh", "description?: string", "required: ['description', 'command']")
+    elif not re.search(r"description: \{\s*type: 'string',\s*required: true", s["pwsh"]):
+        raise ValueError("review pwsh description schema")
+    require("terminal", "name !== 'bash' && name !== 'pwsh'", "if (description === undefined)", "persistent: true")
+    pwsh_cwd = "if (!oneShot) return" in s["terminal"]
+    if pwsh_cwd:
+        require("terminal", "const oneShot = 'kind' in block && recordedAbsolutePath(block.meta, 'cwd') !== undefined")
+    else:
+        variant("terminal", "const oneShotBash = name === 'bash' &&",
+                "description: undefined, workdir: undefined, persistent: true")
+    promotion = "PROMOTED_MARKER.test(output)" in s["terminal"]
+    if promotion:
+        require("terminal", "moved to background job", "|| isStatuslessShellCall(block)) return null")
+    else:
+        variant("terminal", "|| isSpilledShellCall(block)) return null", "&& call.persistent)) return null")
     provider = re.search(r"^\s*searchProvider:\s*(\S+)", s["base"], re.MULTILINE)
     allow = re.search(r"^\s*allow:\s*\[([^\]]*)\]", s["chat"], re.MULTILINE)
     if "allow:" in s["chat"] and not allow:
@@ -200,6 +220,8 @@ def capabilities(s: dict[str, str]) -> dict:
             "projectContent": "projectContent?(" in s["dsl"],
             "jobError": "class JobError" in s["jobErrors"],
             "bashExecutionRequiresDescription": not bash_optional,
+            "pwshModelRequiresDescription": True,
+            "pwshExecutionRequiresDescription": not pwsh_optional,
         },
         "cordis": {"effect": True, "asyncDispose": True,
                    "emitSyncFailure": "AggregateError" if aggregate else "fail-fast"},
@@ -225,6 +247,8 @@ def capabilities(s: dict[str, str]) -> dict:
         "builtInCua": {"enabled": enabled, "offerSkill": offer} if built_in else None,
         "client": {"sidebarSessionAction": "'sidebar.session.action':" in s["sidebar"],
                    "workspacePickerFactory": "'workspace.picker':" in s["workspace"],
+                   "pwshOneShotFromRecordedCwd": pwsh_cwd,
+                   "shellPromotionWithoutExitStatus": promotion,
                    "blockingQuestionTimeout": "watchTimeout(" in s["questions"]},
     }
 
