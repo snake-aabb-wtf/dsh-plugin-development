@@ -1,8 +1,8 @@
 {
-  "dsh": "^0.3.0-rc.5",
+  "dsh": "^0.4.0-rc.1",
   "node": "^24.22.3 || >=26.13.1",
-  "@deepseek-ai/cordis": "~4.2.1",
-  "@deepseek-ai/dsh-tools": "0.3.0-rc.5",
-  "@deepseek-ai/schemastery": "~3.20.1",
-  "typescript": "6.0.3"
+  "@deepseek-ai/cordis": "~4.3.0",
+  "@deepseek-ai/dsh-tools": "0.4.0-rc.1",
+  "@deepseek-ai/schemastery": "~3.21.0",
+  "typescript": "7.1.2"
 }

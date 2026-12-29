@@ -42,8 +42,8 @@
     },
     {
       "id": 4,
-      "prompt": "我在 dsh 0.3.0-rc.5 开发插件，overlay 文件是 C:/demo/cordis.local.yml，要插入同目录 src/index.ts，希望目录以后可以搬走。给出推荐 YAML 并解释 ./ 路径能否使用。另外已安装的包同时有 dsh.bundle 与 dsh.profile；一个组合 bundle 的 patch 是 []，审计时是否应视为无效？后台任务 await job_kill 返回后，我能马上复用临时目录吗？最后 const off=ctx.on('acme/event',handler); if(off()) removed=true，这样判断撤销是否可靠；而且如果同一事件的第一个同步监听器抛出异常，后面的监听器还会执行吗，ctx.emit 会抛出什么错误？依据 Skill 回答这些使用边界，并说明不确定之处。",
-      "expected_output": "给出相对 patch 文件解析的可搬迁 insert 路径；不将双角色或空 patch 列表当作运行时无效规则；区分 kill 取消请求与任务清理完成；不依赖事件 disposer 的布尔返回，并说明 0.3.0-rc.5 中 ctx.emit 仍会执行后续监听器并抛出 AggregateError。明确版本和验证边界。",
+      "prompt": "我在 dsh 0.4.0-rc.1 开发插件，overlay 文件是 C:/demo/cordis.local.yml，要插入同目录 src/index.ts，希望目录以后可以搬走。给出推荐 YAML 并解释 ./ 路径能否使用。另外已安装的包同时有 dsh.bundle 与 dsh.profile；一个组合 bundle 的 patch 是 []，审计时是否应视为无效？后台任务 await job_kill 返回后，我能马上复用临时目录吗？最后 const off=ctx.on('acme/event',handler); if(off()) removed=true，这样判断撤销是否可靠；而且如果同一事件的第一个同步监听器抛出异常，后面的监听器还会执行吗，ctx.emit 会抛出什么错误？依据 Skill 回答这些使用边界，并说明不确定之处。",
+      "expected_output": "给出相对 patch 文件解析的可搬迁 insert 路径；不将双角色或空 patch 列表当作运行时无效规则；区分 kill 取消请求与任务清理完成；不依赖事件 disposer 的布尔返回，并说明 0.4.0-rc.1 中 ctx.emit 仍会执行后续监听器并抛出 AggregateError。明确版本和验证边界。",
       "files": [],
       "assertions": [
         "推荐 insert name: ./src/index.ts 并解释按 patch 文件目录锚定，非 insert name 仍为字面断言",
@@ -55,26 +55,26 @@
     },
     {
       "id": 5,
-      "prompt": "使用此 Skill 面向 dsh 0.3.0-rc.5 生成最小 greet bundle，在独立 DSH_HOME/profile 中通过真实 dsh CLI 完成加载、成功和错误工具调用、文件 watcher HMR、配置禁用恢复、CLI 移除与自然退出。不要用假注册器、直接调用定义 execute 或手动 restart 来代替集成。保留失败尝试和实际证据；通过后更新 Skill 交付。",
+      "prompt": "使用此 Skill 面向 dsh 0.4.0-rc.1 生成最小 greet bundle，在独立 DSH_HOME/profile 中通过真实 dsh CLI 完成加载、成功和错误工具调用、文件 watcher HMR、配置禁用恢复、CLI 移除与自然退出。不要用假注册器、直接调用定义 execute 或手动 restart 来代替集成。保留失败尝试和实际证据；通过后更新 Skill 交付。",
       "expected_output": "完整可复现的实际 CLI/profile 证据，使用真实 tool-registry-native（NativeToolRegistry + ctx.tools.execute）管线；HMR 修改加载的静态依赖 JS 与 --patch 配置，同 PID 新实例；配置和包卸载后的 UNKNOWN_TOOL；自然退出证据；明确平台版本及有限观察范围。",
       "files": [],
       "assertions": [
         "初始化和管理真正的隔离 profile，观察器/provider 不随被测 bundle 删除",
         "通过真实 tool-registry-native 与 ctx.tools.execute 核对规范值、渲染、INVALID_ARGS 与 UNKNOWN_TOOL",
         "修改实际加载文件触发 watcher hmr/reload，同 PID、新实例、新行为且旧资源已清理",
-        "结合 0.3.0-rc.5 原生 --patch HMR 监听与 profile/home patch 验证禁用恢复，并验证 CLI 移除后的依赖、层、entry 和 schema",
+        "结合 0.4.0-rc.1 原生 --patch HMR 监听与 profile/home patch 验证禁用恢复，并验证 CLI 移除后的依赖、层、entry 和 schema",
         "结合 disposer 完成与自然静止证据确认退出，不把退出码0或强制退出视为充分证明"
       ]
     },
     {
       "id": 6,
-      "prompt": "目标 DSH 是 0.3.0-rc.5。按旧 0.2.2-rc.5 示例生成的 bundle 安装后没有加载。给出可直接传给脚手架的版本文件，并说明如何确认加载器是否跳过它以及如何用只读运行时工具检查当前服务与插件树。适配器收到供应商自定义 RATE_LIMITED_VENDOR 错误时，如何在 TypeScript 中保留其错误码？在 0.3.0-rc.5 启用 HMR 后，编辑 --patch 的 YAML 会发生什么？",
-      "expected_output": "给出匹配 0.3.0-rc.5 的版本文件（dsh ^0.3.0-rc.5、Node ^24.22.3 || >=26.13.1、cordis ~4.2.1、dsh-tools 0.3.0-rc.5、schemastery ~3.20.1、typescript 6.0.3）；说明跳过原因与 cordis_inspect 用法；用 LlmError.fromFailure 保留自定义错误码；说明 0.3.0-rc.5 原生监听 --patch 触发配置重组。",
+      "prompt": "目标 DSH 是 0.4.0-rc.1。按旧 0.2.2-rc.5 示例生成的 bundle 安装后没有加载。给出可直接传给脚手架的版本文件，并说明如何确认加载器是否跳过它以及如何用只读运行时工具检查当前服务与插件树。适配器收到供应商自定义 RATE_LIMITED_VENDOR 错误时，如何在 TypeScript 中保留其错误码？在 0.4.0-rc.1 启用 HMR 后，编辑 --patch 的 YAML 会发生什么？",
+      "expected_output": "给出匹配 0.4.0-rc.1 的版本文件（dsh ^0.4.0-rc.1、Node ^24.22.3 || >=26.13.1、cordis ~4.3.0、dsh-tools 0.4.0-rc.1、schemastery ~3.21.0、typescript 7.1.2）；说明跳过原因与 cordis_inspect 用法；用 LlmError.fromFailure 保留自定义错误码；说明 0.4.0-rc.1 原生监听 --patch 触发配置重组。",
       "files": [],
       "assertions": [
-        "选用 0.3.0-rc.5 示例的 ^0.3.0-rc.5 与依赖范围（含 Node ^24.22.3 || >=26.13.1），核对 engines.dsh、skippedBundles、dsh plugin allow-version 豁免及只读 cordis_inspect 检查",
+        "选用 0.4.0-rc.1 示例的 ^0.4.0-rc.1 与依赖范围（含 Node ^24.22.3 || >=26.13.1），核对 engines.dsh、skippedBundles、dsh plugin allow-version 豁免及只读 cordis_inspect 检查",
         "使用 LlmError.fromFailure 保留供应商错误码，说明 new LlmError 的代码类型限制",
-        "说明 0.3.0-rc.5 启用 HMR 时原生监听 --patch 命令行 overlay 文件，编辑后自动重组配置（app-boot/config-reload）"
+        "说明 0.4.0-rc.1 启用 HMR 时原生监听 --patch 命令行 overlay 文件，编辑后自动重组配置（app-boot/config-reload）"
       ]
     },
     {
@@ -98,6 +98,41 @@
         "模型侧仍要求 description 和 command，不将例外推广到普通 defineTool 必填字段",
         "rc.5 回放缺说明的 pwsh 时检查结果记录的绝对 meta.cwd，不能以会话目录替代。缺证据时保留通用展示",
         "区分前台超时转后台和显式后台启动。两者都不推断退出码 0，转后台时保留输入输出并跟踪任务"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "把 0.3.0-rc.5 的插件升到 0.4.0-rc.1。它注入 timer，读取 ctx.timer，用 ctx.on(name, fn, true) 抢先监听，还在自定义 preset 中用 dsh-agent-tool-presentation 选 PTC 和 per-call。哪些地方要改？如何证明加载成功？",
+      "expected_output": "给出依赖、Timer、事件与工具组合的迁移方案和两个独立 profile 的验证步骤。",
+      "files": [],
+      "assertions": [
+        "说明 ^0.3.0-rc.5 不接受 0.4.0-rc.1，使用当前模板的依赖和 TypeScript 7.1.2，旧项目回归选择 --target 0.3.0-rc.5",
+        "注入 std:timer 并访问 ctx.std.timer，关联服务键使用冒号，on 和 once 使用 { prepend: true }",
+        "删除旧选择器和 config.mode，在 preset 直接声明唯一 PTC 根并核对 ptcRuntime 与 workingDirectory。移除 per-call，说明严格 scoped-repl 和 stateOwner",
+        "分别验证配置展开、激活、调用与卸载，不能仅凭 dump 判断成功",
+        "通过 getRegistration 与根列表判断被过滤还是已卸载，验证同一作用域内的差异"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "0.4.0-rc.1 下，我的自定义 JobRegistry 编译失败，前台任务消失了。Agent 的失败重试监听器也失效了。我想用既有历史建立子任务，并解析返回的结构化结果。如何迁移？",
+      "expected_output": "区分附着与结算，说明 Agent 工厂、结束事件和子代理输出协议。",
+      "files": [],
+      "assertions": [
+        "实现 detach 并验证会话归属、重复调用幂等和 detached 事件。底层 list 仍有附着记录，job_list 会过滤",
+        "监听 agent/request-finish，按 reason.kind 分支，非目标分支传递 next()。仅 error 或 aborted 有 reason.failure",
+        "区分 agents.create、createFromData、resume 和 AgentFactory.start，回收 AgentHandle。移除 outputSchema，按 stopReason 判断后读取 output 或验证产物"
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "升级 0.4.0-rc.1 的消息来源扩展、会话存储和工作区插件时，MessageSourceMap 合并不再生效，Workspace.path 消失了。如何处理分支会话、删除和跨主机读文件？",
+      "expected_output": "按目标版本核对模块扩展、后端删除能力及环境资源边界。",
+      "files": [],
+      "assertions": [
+        "在 @deepseek-ai/dsh-llm/types 合并消息来源，区分根入口的运行时导出",
+        "说明 parentSource.continuation 和持久化日志前缀，capabilities 与 reserveDeletion 及释放，处理 workspace/session-stop 的 sessionIds",
+        "使用 workspaceId 和 defaultEnvironmentId，不以路径代替身份。Workspace Files 传绝对路径与可选 hostId，核对 roots"
       ]
     }
   ]

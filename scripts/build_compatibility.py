@@ -22,6 +22,13 @@ FILES = {
     "tools": "packages/core/tools/src/index.ts",
     "dsl": "packages/core/tools/src/schema.ts",
     "events": "vendor/cordis/src/events.ts",
+    "timer": "vendor/timer/src/index.ts",
+    "jobRegistry": "packages/jobs/jobs/src/index.ts",
+    "agent": "packages/core/agent/src/index.ts",
+    "agentEvents": "packages/core/agent/src/runtime-types.ts",
+    "subagent": "packages/subagent/subagent/src/types.ts",
+    "persistence": "packages/session/session-persistence/src/index.ts",
+    "workspaceTypes": "packages/workspace/workspace/src/types.ts",
     "fiber": "vendor/cordis/src/fiber.ts",
     "jobTypes": "packages/jobs/jobs/src/types.ts",
     "boot": "apps/cli/src/profile-boot.ts",
@@ -39,6 +46,9 @@ FILES = {
     "questions": "packages/interaction/user-questions/src/index.ts",
 }
 OPTIONAL = {
+    "presentation": "packages/core/agent-tool-presentation/package.json",
+    "ptcNodeConfig": "packages/ptc-runtime/ptc-runtime-node/src/config.ts",
+    "toolTypes": "packages/core/tools/src/types.ts",
     "hmr": "packages/boot/hmr/src/index.ts",
     "vendorHmr": "vendor/hmr/src/index.ts",
     "compat": "packages/boot/app-boot/src/plugin-compatibility.ts",
@@ -154,6 +164,29 @@ def capabilities(s: dict[str, str]) -> dict:
         require("vendorHmr", "hmr/reload", "registerConfig(")
         require("boot", "composed.profile.patchReload === 'live'", "filename: composed.profile.patchPath",
                 "filename: homePatchPath()", "@deepseek-ai/cordis-plugin-hmr", "...composed.overlays")
+    fiber_task = "task<T>(callback: () => Awaitable<T>)" in s["fiber"]
+    if fiber_task:
+        require("fiber", "get signal(): AbortSignal", "await Promise.allSettled(execution.tasks)")
+    timer = variant("timer", "super(ctx, 'std:timer')", "super(ctx, 'timer')")
+    boolean_options = variant("events", "options?: boolean | EventOptions", "options?: EventOptions")
+    factory_start = variant("agent", "start(ownerCtx: Context, request: AgentStartRequest)", "resume(ownerCtx: Context,")
+    finished = variant("agentEvents", "'agent/request-finish'(", "'agent/request-error'(")
+    workspace_env = variant("workspaceTypes", "readonly defaultEnvironmentId: EnvironmentId",
+                            "status(): Promise<'ok' | 'missing-dir'>")
+    deletion = "abstract reserveDeletion(" in s["persistence"]
+    if deletion != ("abstract capabilities(): SessionPersistenceCapabilities" in s["persistence"]):
+        raise ValueError("review SessionPersistence deletion capability")
+    detach = "abstract detach(id: JobId, caller?: SessionId): void" in s["jobRegistry"]
+    if detach != ("'detached'" in s["jobTypes"]) or detach != ("attached?: boolean" in s["jobTypes"]):
+        raise ValueError("review JobRegistry.detach and JobSpec.attached")
+    # This is the tool package's own augmentation site, when one exists.
+    augmentation = re.search(r"declare module '(@deepseek-ai/dsh-llm(?:/types)?)' \{\s*interface MessageSourceMap",
+                             s["toolTypes"] + "\n" + s["tools"])
+    ptc_modes = None
+    if s["ptcNodeConfig"]:
+        ptc_modes = variant("ptcNodeConfig", "executionMode?: 'per-call'", "executionMode?: 'persistent-in-memory'")
+        if not ptc_modes:
+            require("ptcNodeConfig", "scoped-repl is the only execution mode")
     agent_owner = variant("jobTypes", "owner?: Agent", "owner?: SessionId")
     require("jobTypes", "run(): JobHooks" if agent_owner else "run(job: JobHandle): JobHooks")
     update_field = None
@@ -212,18 +245,27 @@ def capabilities(s: dict[str, str]) -> dict:
             "structuredGuardDenial": structured,
             "postBlockInfo": "kind: 'block'; feedback: ContentBlock[]; info?:" in s["contracts"],
             "contextUnavailableError": "class ToolContextUnavailableError" in s["contracts"],
+            "getRegistration": "getRegistration(name: string, scope?: ScopeKey)" in s["tools"],
             "nativeAllow": "allow?: string[]" in s["registry"],
             "ptcMaxSubCallsPerMinute": "maxSubCallsPerMinute:" in ptc_config,
             "nestedPresentationMeta": nested_meta,
             "jobOwner": "Agent" if agent_owner else "SessionId",
             "jobHandle": not agent_owner,
+            "jobDetach": detach,
+            "agentToolPresentation": bool(s["presentation"]),
+            "ptcNodeSelectableMode": ptc_modes,
             "projectContent": "projectContent?(" in s["dsl"],
             "jobError": "class JobError" in s["jobErrors"],
             "bashExecutionRequiresDescription": not bash_optional,
             "pwshModelRequiresDescription": True,
             "pwshExecutionRequiresDescription": not pwsh_optional,
         },
-        "cordis": {"effect": True, "asyncDispose": True,
+        "agent": {"factoryStart": factory_start,
+                  "requestEvent": "agent/request-finish" if finished else "agent/request-error",
+                  "subagentOutputSchema": "readonly outputSchema?: ObjectJsonSchema" in s["subagent"]},
+        "session": {"persistenceDeletion": deletion, "workspaceEnvironment": workspace_env},
+        "cordis": {"effect": True, "asyncDispose": True, "fiberTask": fiber_task,
+                   "timerService": "std:timer" if timer else "timer", "booleanEventOptions": boolean_options,
                    "emitSyncFailure": "AggregateError" if aggregate else "fail-fast"},
         "hmr": {"moduleReload": True, "profilePatch": True, "homePatch": True,
                 "cliPatch": "profile.overlayPaths" in s["hmr"], "bundleList": managed,
@@ -241,11 +283,13 @@ def capabilities(s: dict[str, str]) -> dict:
             "fromFailure": "static fromFailure(" in s["llm"],
             "toolHistory": "toolHistory?: ToolHistory" in s["llmTypes"],
             "deepseekRefusal": refusal,
+            "toolMessageSourceModule": augmentation[1] if augmentation else None,
         },
         "baseSearchProvider": provider[1] if provider else None,
         "webChatAllow": [name.strip() for name in allow[1].split(",") if name.strip()] if allow else None,
         "builtInCua": {"enabled": enabled, "offerSkill": offer} if built_in else None,
         "client": {"sidebarSessionAction": "'sidebar.session.action':" in s["sidebar"],
+                   "workspaceHeaderAction": "'sidebar.workspaces.header.action':" in s["workspace"],
                    "workspacePickerFactory": "'workspace.picker':" in s["workspace"],
                    "pwshOneShotFromRecordedCwd": pwsh_cwd,
                    "shellPromotionWithoutExitStatus": promotion,

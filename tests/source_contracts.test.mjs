@@ -291,9 +291,11 @@ if (!sourceRoot) {
       ? `^  (?:private )?(?:async )?${name}\\(`
       : `^(?:export )?(?:async )?function ${name}\\(`, 'm').exec(text)
     assert.ok(start, `cannot extract ${name} from ${file}; review upstream shape`)
-    const end = text.indexOf(method ? '\n  }' : '\n}', start.index)
-    assert.ok(end >= 0, `cannot find end of ${name} in ${file}`)
-    return text.slice(start.index, end + (method ? 4 : 2)).replace(/^export /, '')
+    // A multiline parameter type can end with `}): ReturnType {` at the same indentation.
+    const close = method ? /^  }$/gm : /^}$/gm
+    close.lastIndex = start.index
+    assert.ok(close.exec(text), 'cannot find end of ' + name + ' in ' + file)
+    return text.slice(start.index, close.lastIndex).replace(/^export /, '')
   }
 
   function evaluate(code, expression, bindings = {}) {
@@ -480,6 +482,33 @@ if (!sourceRoot) {
     }
   })
 
+  test('registration lookup honors shadowing and inheritance independently of the root', () => {
+    // Only unambiguous candidates are used. The layer storage and read scope are stubs.
+    const method = extract('packages/core/tools/src/index.ts', 'getRegistration', true)
+    const { resolveToolCandidate } = functions('packages/core/tools/src/entries.ts',
+      ['resolveToolCandidate'], { AmbiguousCandidate: class {} })
+    const registry = evaluate('class Registry {\n' + method + '\n}', 'new Registry()', { resolveToolCandidate })
+    const inherited = { name: 'greet' }
+    const shadow = { name: 'greet' }
+    const agent = {}
+    let allowed = true
+    let local
+    const own = { admits: () => allowed, candidate: () => local }
+    registry.read = fn => fn()
+    registry.layers = {
+      peek: scope => scope === agent ? own : undefined,
+      chainLayers: scope => scope === agent ? [own] : [],
+      global: { candidate: name => name === 'greet' ? inherited : undefined },
+    }
+    assert.equal(registry.getRegistration('greet', agent), inherited)
+    local = shadow
+    assert.equal(registry.getRegistration('greet', agent), shadow)
+    assert.equal(registry.getRegistration('greet'), inherited)
+    local = undefined
+    allowed = false
+    assert.equal(registry.getRegistration('greet', agent), undefined)
+  })
+
   test('native plugin applies allow to scoped lookup and enumeration, including late registrations', () => {
     // Run upstream apply verbatim. The backing store only models direct registrations
     // and one live source, so scope forwarding is observable without a full Host.
@@ -517,8 +546,9 @@ if (!sourceRoot) {
     }
   })
 
-  function jobHarness() {
-    const names = ['start', 'killJob', 'view', 'settle', 'disposeOwned', 'cancelForTeardown', 'drop']
+  function jobHarness(spec = {}) {
+    const names = ['start', 'killJob', 'view', 'settle', 'disposeOwned', 'cancelForTeardown', 'drop',
+      'get', 'list', 'detach', 'expect', 'assertAccess']
     const methods = names.map(name => extract(jobs + 'index.ts', name, true)).join('\n')
     const { isTerminal } = functions(jobs + 'index.ts', ['isTerminal'])
     // No output source is configured. Ring retention is outside this contract.
@@ -527,7 +557,7 @@ if (!sourceRoot) {
     // Both add a TypeScript brand and return the original string at runtime.
     const brandString = value => value
     const proto = evaluate(`class ExtractedJobs {\n${methods}\n}`, 'ExtractedJobs.prototype', {
-      isTerminal, randomUUID, JobId: brandString, brandString, OutputRing: EmptyRing,
+      isTerminal, randomUUID, JobId: brandString, brandString, OutputRing: EmptyRing, JobError: Error,
       startPump: () => { throw new Error('output pump is outside this test') },
     })
     const events = []
@@ -542,7 +572,7 @@ if (!sourceRoot) {
     const owner = { id: 'session-1' }
     const done = Promise.withResolvers()
     const cancels = []
-    const id = registry.start({ kind: 'probe', label: 'pending producer', owner,
+    const id = registry.start({ kind: 'probe', label: 'pending producer', owner, ...spec,
       run: () => ({ done: done.promise, cancel: reason => { cancels.push(reason) } }),
     })
     return { registry, owner, done, cancels, events, job: registry.store.get(id) }
@@ -602,6 +632,60 @@ if (!sourceRoot) {
       assert.equal(isStatuslessShellCall(launched), false)
       assert.deepEqual(terminalCardModel(launched).card, { cwd, running: false, background: true })
     }
+  })
+
+  test('only the owner can detach a foreground job and the transition is announced once', async () => {
+    const { registry, job, owner, events, done } = jobHarness({ attached: true, description: '  Compile  ' })
+    const caller = owner.id
+    try {
+      assert.equal(registry.get(job.id, caller).description, 'Compile')
+      assert.equal(registry.list(caller)[0].attached, true)
+      assert.equal(registry.list('another-session').length, 0)
+      assert.throws(() => registry.detach(job.id, 'another-session'), /another session/)
+      assert.equal(registry.get(job.id, caller).attached, true)
+      // The registry still tracks attached jobs. The model-facing list filters them.
+      assert.match(source('packages/jobs/tool-jobs/src/index.ts'), /\.filter\(job => !job\.attached\)/)
+      registry.detach(job.id, caller)
+      registry.detach(job.id, caller)
+      assert.equal(registry.get(job.id, caller).attached, undefined)
+      const updates = events.filter(event => event.type === 'detached')
+      assert.equal(updates.length, 1)
+      assert.equal(updates[0].job.id, job.id)
+      assert.equal(updates[0].job.attached, undefined)
+    } finally {
+      done.resolve({ status: 'completed' })
+      await job.settled
+    }
+  })
+
+  test('Agent creation rejects imported history and delegates only shared options to the factory', () => {
+    const file = 'packages/core/agent/src/index.ts'
+    const { freshSessionMeta, startOptions } = functions(file, ['freshSessionMeta', 'startOptions'], {
+      HarnessError: Error, AGENT_INVALID_OPTIONS: 'AGENT_INVALID_OPTIONS',
+    })
+    const meta = { cwd: '/work' }
+    assert.equal(freshSessionMeta({ meta, seed: [], inheritedEventCount: 0 }), meta)
+    for (const invalid of [{ seed: [{}] }, { inheritedEventCount: 1 }, { parentSource: {} }, { meta: { isSeeded: true } }]) {
+      assert.throws(() => freshSessionMeta(invalid), /createFromData/)
+    }
+    assert.deepEqual(startOptions({ kind: 'resume', sessionId: 'other', agentOptions: {} }), { agentOptions: {} })
+    assert.match(source(file), /start\(ownerCtx: Context, request: AgentStartRequest\)/)
+    const events = source('packages/core/agent/src/runtime-types.ts')
+    assert.match(events, /'agent\/request-finish'\(/)
+    assert.doesNotMatch(events, /'agent\/request-error'\(/)
+  })
+
+  test('0.4 declarations expose persistence deletion, workspace environments and LLM map augmentation', () => {
+    const persistence = source('packages/session/session-persistence/src/index.ts')
+    assert.match(persistence, /abstract capabilities\(\): SessionPersistenceCapabilities/)
+    assert.match(persistence, /abstract reserveDeletion\(/)
+    assert.match(persistence, /readonly continuation: readonly SessionEvent\[\]/)
+    assert.match(source('packages/workspace/workspace/src/types.ts'), /readonly defaultEnvironmentId: EnvironmentId/)
+    assert.match(source('packages/core/tools/src/types.ts'),
+      /declare module '@deepseek-ai\/dsh-llm\/types' \{\s*interface MessageSourceMap/)
+    assert.doesNotMatch(source('packages/subagent/subagent/src/types.ts'), /readonly outputSchema\?:/)
+    assert.match(source('packages/ptc-runtime/ptc-runtime-node/src/config.ts'), /executionMode: z\.const\('persistent-in-memory'\)/)
+    assert.match(source('packages/ptc-runtime/ptc-runtime-node/src/index.ts'), /get retainsState\(\): boolean \{ return true \}/)
   })
 
   test('kill returns requested/stopping while the producer done and record settlement remain pending', async () => {
@@ -686,6 +770,66 @@ if (!sourceRoot) {
     })
     return cordisPromise = import('@deepseek-ai/cordis')
   }
+
+  test('Cordis unload signals active tasks and awaits them before releasing effects', async () => {
+    const { Context } = await rawCordis()
+    const ctx = new Context()
+    const order = []
+    const ready = Promise.withResolvers()
+    const finish = Promise.withResolvers()
+    const child = ctx.plugin(scoped => {
+      const signal = scoped.fiber.signal
+      scoped.effect(() => () => { order.push('dispose') })
+      scoped.fiber.task(async () => {
+        signal.addEventListener('abort', () => {
+          order.push('abort')
+          ready.resolve()
+        }, { once: true })
+        await finish.promise
+        order.push('settled')
+      })
+    })
+    try {
+      await child.await()
+      const stopping = child.dispose()
+      await ready.promise
+      assert.deepEqual(order, ['abort'])
+      finish.resolve()
+      await stopping
+      assert.deepEqual(order, ['abort', 'settled', 'dispose'])
+    } finally {
+      finish.resolve()
+      await ctx.fiber.dispose()
+    }
+  })
+
+  test('Cordis 4.3 binds std:timer to ctx.std.timer and honors object listener options', async () => {
+    const { Context } = await rawCordis()
+    const { TimerService } = await import(pathToFileURL(path.join(sourceRoot, 'vendor/timer/src/index.ts')).href)
+    const ctx = new Context()
+    try {
+      await ctx.plugin(TimerService)
+      let ran = false
+      await ctx.inject(['std:timer'], scoped => {
+        assert.equal(typeof scoped.std.timer.timeout, 'function')
+        assert.equal(typeof scoped.get('std:timer').interval, 'function')
+        assert.equal(typeof scoped.timeout, 'function')
+        ran = true
+      })
+      assert.equal(ran, true)
+      const events = source('vendor/cordis/src/events.ts')
+      assert.doesNotMatch(events, /options\?: boolean \| EventOptions/)
+      const calls = []
+      ctx.on('probe', () => calls.push('tail'))
+      ctx.on('probe', () => calls.push('head'), { prepend: true })
+      ctx.once('probe', () => calls.push('once'), { prepend: true })
+      ctx.emit('probe')
+      ctx.emit('probe')
+      assert.deepEqual(calls, ['once', 'head', 'tail', 'head', 'tail'])
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
 
   for (const registration of ['on', 'once']) {
     test(`raw Cordis ${registration} disposer removes callback although its return is undefined`, async () => {

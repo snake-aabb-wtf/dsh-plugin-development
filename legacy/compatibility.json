@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "current": "0.3.0-rc.5",
+  "current": "0.4.0-rc.1",
   "versions": {
     "0.1.2-rc.1": {
       "releaseTag": "dsh-v0.1.2-rc.1",
@@ -37,20 +37,36 @@
         "structuredGuardDenial": false,
         "postBlockInfo": false,
         "contextUnavailableError": false,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": false,
         "jobOwner": "Agent",
         "jobHandle": false,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": null,
         "projectContent": false,
         "jobError": false,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -81,13 +97,15 @@
         "constructorCode": "string",
         "fromFailure": false,
         "toolHistory": false,
-        "deepseekRefusal": null
+        "deepseekRefusal": null,
+        "toolMessageSourceModule": null
       },
       "baseSearchProvider": "deepseek-official",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": false,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": false,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -129,20 +147,36 @@
         "structuredGuardDenial": false,
         "postBlockInfo": false,
         "contextUnavailableError": false,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": false,
         "jobOwner": "Agent",
         "jobHandle": false,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": null,
         "projectContent": false,
         "jobError": false,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -173,13 +207,15 @@
         "constructorCode": "string",
         "fromFailure": false,
         "toolHistory": false,
-        "deepseekRefusal": null
+        "deepseekRefusal": null,
+        "toolMessageSourceModule": null
       },
       "baseSearchProvider": "deepseek-official",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": false,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": false,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -221,20 +257,36 @@
         "structuredGuardDenial": false,
         "postBlockInfo": false,
         "contextUnavailableError": false,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": false,
         "jobOwner": "Agent",
         "jobHandle": false,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": null,
         "projectContent": false,
         "jobError": false,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -265,13 +317,15 @@
         "constructorCode": "string",
         "fromFailure": false,
         "toolHistory": false,
-        "deepseekRefusal": null
+        "deepseekRefusal": null,
+        "toolMessageSourceModule": null
       },
       "baseSearchProvider": "deepseek-official",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": false,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": false,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -313,20 +367,36 @@
         "structuredGuardDenial": false,
         "postBlockInfo": false,
         "contextUnavailableError": false,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": false,
         "jobOwner": "Agent",
         "jobHandle": false,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": null,
         "projectContent": false,
         "jobError": false,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -357,13 +427,15 @@
         "constructorCode": "string",
         "fromFailure": false,
         "toolHistory": false,
-        "deepseekRefusal": null
+        "deepseekRefusal": null,
+        "toolMessageSourceModule": null
       },
       "baseSearchProvider": "deepseek-official",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": false,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": false,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -405,20 +477,36 @@
         "structuredGuardDenial": false,
         "postBlockInfo": false,
         "contextUnavailableError": false,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": false,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": null,
         "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -452,13 +540,15 @@
         "constructorCode": "string",
         "fromFailure": false,
         "toolHistory": false,
-        "deepseekRefusal": "MALFORMED_RESPONSE"
+        "deepseekRefusal": "MALFORMED_RESPONSE",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": "deepseek-official",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": false,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": false,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -500,20 +590,36 @@
         "structuredGuardDenial": false,
         "postBlockInfo": false,
         "contextUnavailableError": false,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": false,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": null,
         "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -547,13 +653,15 @@
         "constructorCode": "string",
         "fromFailure": false,
         "toolHistory": true,
-        "deepseekRefusal": "MALFORMED_RESPONSE"
+        "deepseekRefusal": "MALFORMED_RESPONSE",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": "deepseek-official",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": false,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": false,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -595,20 +703,36 @@
         "structuredGuardDenial": false,
         "postBlockInfo": false,
         "contextUnavailableError": false,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": false,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": null,
         "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -642,13 +766,15 @@
         "constructorCode": "string",
         "fromFailure": false,
         "toolHistory": true,
-        "deepseekRefusal": "MALFORMED_RESPONSE"
+        "deepseekRefusal": "MALFORMED_RESPONSE",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": "deepseek-official",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": false,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": false,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -690,20 +816,36 @@
         "structuredGuardDenial": false,
         "postBlockInfo": false,
         "contextUnavailableError": false,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": false,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": null,
         "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -737,13 +879,15 @@
         "constructorCode": "string",
         "fromFailure": false,
         "toolHistory": true,
-        "deepseekRefusal": "MALFORMED_RESPONSE"
+        "deepseekRefusal": "MALFORMED_RESPONSE",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": "deepseek-official",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": false,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": false,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -784,20 +928,36 @@
         "structuredGuardDenial": false,
         "postBlockInfo": false,
         "contextUnavailableError": false,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": true,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": true,
         "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -831,13 +991,15 @@
         "constructorCode": "string",
         "fromFailure": false,
         "toolHistory": true,
-        "deepseekRefusal": "MALFORMED_RESPONSE"
+        "deepseekRefusal": "MALFORMED_RESPONSE",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": "deepseek-official",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": false,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": false,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -878,20 +1040,36 @@
         "structuredGuardDenial": false,
         "postBlockInfo": false,
         "contextUnavailableError": false,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": true,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": true,
         "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -925,13 +1103,15 @@
         "constructorCode": "string",
         "fromFailure": false,
         "toolHistory": true,
-        "deepseekRefusal": "MALFORMED_RESPONSE"
+        "deepseekRefusal": "MALFORMED_RESPONSE",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": "deepseek-official",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": false,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": false,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -972,20 +1152,36 @@
         "structuredGuardDenial": false,
         "postBlockInfo": false,
         "contextUnavailableError": false,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": true,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": true,
         "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -1019,13 +1215,15 @@
         "constructorCode": "string",
         "fromFailure": false,
         "toolHistory": true,
-        "deepseekRefusal": "MALFORMED_RESPONSE"
+        "deepseekRefusal": "MALFORMED_RESPONSE",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": "deepseek-official",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": false,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": false,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -1066,20 +1264,36 @@
         "structuredGuardDenial": false,
         "postBlockInfo": false,
         "contextUnavailableError": false,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": true,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": true,
         "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -1113,13 +1327,15 @@
         "constructorCode": "string",
         "fromFailure": false,
         "toolHistory": true,
-        "deepseekRefusal": "MALFORMED_RESPONSE"
+        "deepseekRefusal": "MALFORMED_RESPONSE",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": "deepseek-official",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": false,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": false,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -1160,20 +1376,36 @@
         "structuredGuardDenial": false,
         "postBlockInfo": false,
         "contextUnavailableError": false,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": true,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": true,
         "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -1207,13 +1439,15 @@
         "constructorCode": "string",
         "fromFailure": false,
         "toolHistory": true,
-        "deepseekRefusal": "MALFORMED_RESPONSE"
+        "deepseekRefusal": "MALFORMED_RESPONSE",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": "deepseek-official",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": false,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": false,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -1251,20 +1485,36 @@
         "structuredGuardDenial": false,
         "postBlockInfo": false,
         "contextUnavailableError": false,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": false,
         "nestedPresentationMeta": true,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": true,
         "projectContent": true,
         "jobError": false,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -1298,13 +1548,15 @@
         "constructorCode": "string",
         "fromFailure": false,
         "toolHistory": true,
-        "deepseekRefusal": "MALFORMED_RESPONSE"
+        "deepseekRefusal": "MALFORMED_RESPONSE",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": "deepseek-official",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": false,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": false,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -1342,20 +1594,36 @@
         "structuredGuardDenial": true,
         "postBlockInfo": true,
         "contextUnavailableError": true,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": true,
         "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -1389,13 +1657,15 @@
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
         "toolHistory": true,
-        "deepseekRefusal": "MALFORMED_RESPONSE"
+        "deepseekRefusal": "MALFORMED_RESPONSE",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": "deepseek-search-api",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": false,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": false,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -1433,20 +1703,36 @@
         "structuredGuardDenial": true,
         "postBlockInfo": true,
         "contextUnavailableError": true,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": true,
         "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -1480,13 +1766,15 @@
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
         "toolHistory": true,
-        "deepseekRefusal": "MALFORMED_RESPONSE"
+        "deepseekRefusal": "MALFORMED_RESPONSE",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": "deepseek-search-api",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": true,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": true,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -1524,20 +1812,36 @@
         "structuredGuardDenial": true,
         "postBlockInfo": true,
         "contextUnavailableError": true,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": true,
         "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -1571,13 +1875,15 @@
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
         "toolHistory": true,
-        "deepseekRefusal": "CONTENT_REFUSED"
+        "deepseekRefusal": "CONTENT_REFUSED",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": "deepseek-search-api",
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": true,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": true,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -1615,20 +1921,36 @@
         "structuredGuardDenial": true,
         "postBlockInfo": true,
         "contextUnavailableError": true,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": true,
         "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "fail-fast"
       },
       "hmr": {
@@ -1662,13 +1984,15 @@
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
         "toolHistory": true,
-        "deepseekRefusal": "CONTENT_REFUSED"
+        "deepseekRefusal": "CONTENT_REFUSED",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": null,
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": true,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": true,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -1706,20 +2030,36 @@
         "structuredGuardDenial": true,
         "postBlockInfo": true,
         "contextUnavailableError": true,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": true,
         "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "AggregateError"
       },
       "hmr": {
@@ -1753,13 +2093,15 @@
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
         "toolHistory": true,
-        "deepseekRefusal": "CONTENT_REFUSED"
+        "deepseekRefusal": "CONTENT_REFUSED",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": null,
       "webChatAllow": null,
       "builtInCua": null,
       "client": {
         "sidebarSessionAction": true,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": true,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -1797,20 +2139,36 @@
         "structuredGuardDenial": true,
         "postBlockInfo": true,
         "contextUnavailableError": true,
+        "getRegistration": false,
         "nativeAllow": false,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": true,
         "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "AggregateError"
       },
       "hmr": {
@@ -1844,7 +2202,8 @@
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
         "toolHistory": true,
-        "deepseekRefusal": "CONTENT_REFUSED"
+        "deepseekRefusal": "CONTENT_REFUSED",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": null,
       "webChatAllow": null,
@@ -1854,6 +2213,7 @@
       },
       "client": {
         "sidebarSessionAction": true,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": true,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -1891,20 +2251,36 @@
         "structuredGuardDenial": true,
         "postBlockInfo": true,
         "contextUnavailableError": true,
+        "getRegistration": false,
         "nativeAllow": true,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": true,
         "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": true,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "AggregateError"
       },
       "hmr": {
@@ -1938,7 +2314,8 @@
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
         "toolHistory": true,
-        "deepseekRefusal": "CONTENT_REFUSED"
+        "deepseekRefusal": "CONTENT_REFUSED",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": null,
       "webChatAllow": [
@@ -1951,6 +2328,7 @@
       },
       "client": {
         "sidebarSessionAction": true,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": true,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -1988,20 +2366,36 @@
         "structuredGuardDenial": true,
         "postBlockInfo": true,
         "contextUnavailableError": true,
+        "getRegistration": false,
         "nativeAllow": true,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": true,
         "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": false,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": true
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "AggregateError"
       },
       "hmr": {
@@ -2035,7 +2429,8 @@
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
         "toolHistory": true,
-        "deepseekRefusal": "CONTENT_REFUSED"
+        "deepseekRefusal": "CONTENT_REFUSED",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": null,
       "webChatAllow": [
@@ -2048,6 +2443,7 @@
       },
       "client": {
         "sidebarSessionAction": true,
+        "workspaceHeaderAction": false,
         "workspacePickerFactory": true,
         "pwshOneShotFromRecordedCwd": false,
         "shellPromotionWithoutExitStatus": false,
@@ -2085,20 +2481,36 @@
         "structuredGuardDenial": true,
         "postBlockInfo": true,
         "contextUnavailableError": true,
+        "getRegistration": false,
         "nativeAllow": true,
         "ptcMaxSubCallsPerMinute": true,
         "nestedPresentationMeta": true,
         "jobOwner": "SessionId",
         "jobHandle": true,
+        "jobDetach": false,
+        "agentToolPresentation": true,
+        "ptcNodeSelectableMode": true,
         "projectContent": true,
         "jobError": true,
         "bashExecutionRequiresDescription": false,
         "pwshModelRequiresDescription": true,
         "pwshExecutionRequiresDescription": false
       },
+      "agent": {
+        "factoryStart": false,
+        "requestEvent": "agent/request-error",
+        "subagentOutputSchema": true
+      },
+      "session": {
+        "persistenceDeletion": false,
+        "workspaceEnvironment": false
+      },
       "cordis": {
         "effect": true,
         "asyncDispose": true,
+        "fiberTask": false,
+        "timerService": "timer",
+        "booleanEventOptions": true,
         "emitSyncFailure": "AggregateError"
       },
       "hmr": {
@@ -2132,7 +2544,8 @@
         "constructorCode": "BuiltinLlmFailureCode",
         "fromFailure": true,
         "toolHistory": true,
-        "deepseekRefusal": "CONTENT_REFUSED"
+        "deepseekRefusal": "CONTENT_REFUSED",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm"
       },
       "baseSearchProvider": null,
       "webChatAllow": [
@@ -2145,6 +2558,122 @@
       },
       "client": {
         "sidebarSessionAction": true,
+        "workspaceHeaderAction": false,
+        "workspacePickerFactory": true,
+        "pwshOneShotFromRecordedCwd": true,
+        "shellPromotionWithoutExitStatus": true,
+        "blockingQuestionTimeout": true
+      }
+    },
+    "0.4.0-rc.1": {
+      "releaseTag": "dsh-v0.4.0-rc.1",
+      "commit": "a27af8b2726eccfcbdbffc1c79b5100248bb81bc",
+      "scaffoldVersions": {
+        "dsh": "^0.4.0-rc.1",
+        "node": "^24.22.3 || >=26.13.1",
+        "@deepseek-ai/cordis": "~4.3.0",
+        "@deepseek-ai/dsh-tools": "0.4.0-rc.1",
+        "@deepseek-ai/schemastery": "~3.21.0",
+        "typescript": "7.1.2"
+      },
+      "tools": {
+        "nativePackage": "@deepseek-ai/dsh-tool-registry-native",
+        "ptcPackage": "@deepseek-ai/dsh-tool-registry-ptc",
+        "rootMethod": "setRoot",
+        "integratedPtcService": null,
+        "toolsConfigModes": [],
+        "executeInput": "ToolBatchInput",
+        "defineTool": {
+          "requiredField": "required: true",
+          "executeReturns": "canonical",
+          "output": [
+            "schema",
+            "render"
+          ]
+        },
+        "parent": "ToolCallParent",
+        "registrationWhen": false,
+        "structuredGuardDenial": true,
+        "postBlockInfo": true,
+        "contextUnavailableError": true,
+        "getRegistration": true,
+        "nativeAllow": true,
+        "ptcMaxSubCallsPerMinute": true,
+        "nestedPresentationMeta": true,
+        "jobOwner": "SessionId",
+        "jobHandle": true,
+        "jobDetach": true,
+        "agentToolPresentation": false,
+        "ptcNodeSelectableMode": false,
+        "projectContent": true,
+        "jobError": true,
+        "bashExecutionRequiresDescription": false,
+        "pwshModelRequiresDescription": true,
+        "pwshExecutionRequiresDescription": false
+      },
+      "agent": {
+        "factoryStart": true,
+        "requestEvent": "agent/request-finish",
+        "subagentOutputSchema": false
+      },
+      "session": {
+        "persistenceDeletion": true,
+        "workspaceEnvironment": true
+      },
+      "cordis": {
+        "effect": true,
+        "asyncDispose": true,
+        "fiberTask": true,
+        "timerService": "std:timer",
+        "booleanEventOptions": false,
+        "emitSyncFailure": "AggregateError"
+      },
+      "hmr": {
+        "moduleReload": true,
+        "profilePatch": true,
+        "homePatch": true,
+        "cliPatch": true,
+        "bundleList": true,
+        "package": "@deepseek-ai/dsh-hmr"
+      },
+      "plugins": {
+        "cli": [
+          "add",
+          "remove",
+          "allow-version",
+          "version-exemptions",
+          "revoke-version"
+        ],
+        "bundlePatchArray": true,
+        "pluginManager": true,
+        "versionCheck": "engines-or-peers",
+        "skippedBundles": true,
+        "enginesDshPrecedence": true,
+        "includePrerelease": true,
+        "bundleInfoField": "update",
+        "bundlePlatforms": true,
+        "wslPlatform": true,
+        "dshDoc": true
+      },
+      "llm": {
+        "constructorCode": "BuiltinLlmFailureCode",
+        "fromFailure": true,
+        "toolHistory": true,
+        "deepseekRefusal": "CONTENT_REFUSED",
+        "toolMessageSourceModule": "@deepseek-ai/dsh-llm/types"
+      },
+      "baseSearchProvider": null,
+      "webChatAllow": [
+        "web_search",
+        "web_fetch"
+      ],
+      "builtInCua": {
+        "enabled": true,
+        "offerSkill": true
+      },
+      "client": {
+        "sidebarSessionAction": true,
+        "workspaceHeaderAction": true,
         "workspacePickerFactory": true,
         "pwshOneShotFromRecordedCwd": true,
         "shellPromotionWithoutExitStatus": true,

@@ -35,7 +35,7 @@ class LegacyTests(unittest.TestCase):
     def test_complete_independent_snapshots(self):
         expected = {f"{series}-rc.{i}" for series, count in (
             ("0.1.2", 1), ("0.1.5", 3), ("0.1.7", 2),
-            ("0.2.0", 2), ("0.2.1", 5), ("0.2.2", 5), ("0.3.0", 4)
+            ("0.2.0", 2), ("0.2.1", 5), ("0.2.2", 5), ("0.3.0", 5)
         ) for i in range(1, count + 1)}
         self.assertTrue(expected <= self.versions.keys())
         self.assertEqual(set(self.versions), {p.name for p in LEGACY.iterdir() if p.is_dir()})
@@ -175,6 +175,30 @@ class LegacyTests(unittest.TestCase):
             self.assertIs(row["tools"]["pwshExecutionRequiresDescription"], not supported)
             self.assertIs(row["client"]["pwshOneShotFromRecordedCwd"], supported)
             self.assertIs(row["client"]["shellPromotionWithoutExitStatus"], supported)
+
+    def test_04_release_boundaries(self):
+        rows = read(LEGACY / "compatibility.json")["versions"]
+        for version, modern in (("0.3.0-rc.5", False), ("0.4.0-rc.1", True)):
+            with self.subTest(version=version):
+                row = rows[version]
+                self.assertEqual(row["tools"]["rootMethod"], "setRoot")
+                self.assertEqual(row["tools"]["executeInput"], "ToolBatchInput")
+                self.assertIs(row["tools"]["agentToolPresentation"], not modern)
+                self.assertIs(row["tools"]["ptcNodeSelectableMode"], not modern)
+                self.assertIs(row["tools"]["jobDetach"], modern)
+                self.assertIs(row["tools"]["getRegistration"], modern)
+                self.assertEqual(row["cordis"]["timerService"], "std:timer" if modern else "timer")
+                self.assertIs(row["cordis"]["booleanEventOptions"], not modern)
+                self.assertIs(row["cordis"]["fiberTask"], modern)
+                self.assertIs(row["agent"]["factoryStart"], modern)
+                self.assertIs(row["agent"]["subagentOutputSchema"], not modern)
+                self.assertEqual(row["agent"]["requestEvent"], "agent/request-finish" if modern else "agent/request-error")
+                self.assertIs(row["session"]["persistenceDeletion"], modern)
+                self.assertIs(row["session"]["workspaceEnvironment"], modern)
+                self.assertIs(row["client"]["workspaceHeaderAction"], modern)
+                module = "@deepseek-ai/dsh-llm" + ("/types" if modern else "")
+                self.assertEqual(row["llm"]["toolMessageSourceModule"], module)
+        self.assertIsNone(rows["0.1.2-rc.1"]["tools"]["ptcNodeSelectableMode"])
 
     def test_target_and_standalone_generation(self):
         for version in [*self.versions, self.current]:

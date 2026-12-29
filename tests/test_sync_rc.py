@@ -185,6 +185,9 @@ class FrontmatterAndImpactTests(SyncRcTestBase):
         self.assertEqual(sync_rc.extract_markdown_title(quoted), "Title")
 
     def test_guide_impact_mapping(self) -> None:
+        for slug in ("cordis-std-timer", "job-registry-detach", "llm-type-map-declarations"):
+            files = sync_rc.map_guide_to_skill_files(f"docs/upgrade-guide/v0.4.0-alpha.2/{slug}/guide.md")
+            self.assertIn("references/migration-0.4.md", files)
         for slug in ("computer-use-skill", "cua-default-enabled"):
             files = sync_rc.map_guide_to_skill_files(f"docs/upgrade-guide/v0.3.0-rc.2/{slug}/guide.md")
             self.assertIn("references/packaging.md", files)
@@ -374,7 +377,7 @@ class NpmPayloadAnalysisTests(unittest.TestCase):
         self.assertEqual(rec["@deepseek-ai/cordis"], "4.2.1")
         self.assertEqual(rec["@deepseek-ai/dsh-tools"], "0.3.0-rc.1")
         self.assertEqual(rec["@deepseek-ai/schemastery"], "3.20.0")
-        self.assertEqual(rec["typescript"], "6.0.3")
+        self.assertEqual(rec["typescript"], "7.1.2")
         self.assertTrue(
             any("@deepseek-ai/dsh-tools" in w and "lags behind" in w for w in report["warnings"]),
             report["warnings"],

@@ -33,7 +33,7 @@ DEFAULT_REPO = "deepseek-ai/deepseek-harness"
 DEFAULT_REGISTRY = "https://registry.npmjs.org"
 DEFAULT_BASELINE = SKILL_ROOT / "assets" / "baseline.json"
 DEFAULT_VERSIONS_FILE = SKILL_ROOT / "assets" / "versions.example.json"
-DEFAULT_TYPESCRIPT = "6.0.3"
+DEFAULT_TYPESCRIPT = "7.1.2"
 
 RC_TAG_RE = re.compile(r"^dsh-v(\d+)\.(\d+)\.(\d+)-rc\.(\d+)$")
 SEMVER_RE = re.compile(
@@ -53,7 +53,18 @@ REQUIRED_VERSION_KEYS = (
 
 SHELL_TARGETS = ("references/tool-advanced.md", "tests/source_contracts.test.mjs", "scripts/build_compatibility.py")
 
+MIGRATION_TARGETS = ("references/migration-0.4.md", "scripts/build_compatibility.py", "tests/source_contracts.test.mjs")
+
 UPSTREAM_SURFACES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("vendor/timer/src", ("references/services-events.md", "references/profile-integration.md", *MIGRATION_TARGETS)),
+    ("packages/core/agent", ("references/advanced-patterns.md", *MIGRATION_TARGETS)),
+    ("packages/core/agent-loop", ("references/advanced-patterns.md", *MIGRATION_TARGETS)),
+    ("packages/core/agent-tool-presentation", ("references/tools.md", *MIGRATION_TARGETS)),
+    ("packages/ptc-runtime/ptc-runtime-node", ("references/tool-advanced.md", *MIGRATION_TARGETS)),
+    ("packages/subagent", ("references/advanced-patterns.md", *MIGRATION_TARGETS)),
+    ("packages/session/session-persistence", ("references/advanced-patterns.md", *MIGRATION_TARGETS)),
+    ("packages/workspace/workspace", MIGRATION_TARGETS),
+    ("packages/client/ui-workspace", ("references/tool-advanced.md", *MIGRATION_TARGETS)),
     ("packages/core/tools", ("references/tools.md", "references/tool-advanced.md", "assets/tool-plugin/src/index.ts")),
     ("packages/core/tool-registry-*", ("references/tools.md", "references/tool-advanced.md", "tests/source_contracts.test.mjs")),
     ("packages/bundle/web-app/presets", ("references/tools.md", "references/profile-integration.md")),
@@ -77,6 +88,7 @@ UPSTREAM_SURFACES: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 GUIDE_IMPACT_RULES: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = (
+    (re.compile(r"\b(agent|subagent|session|ptc|job|timer|workspace|cordis|llm)\b", re.IGNORECASE), MIGRATION_TARGETS),
     (re.compile(r"\b(bash|pwsh|powershell)\b", re.IGNORECASE), SHELL_TARGETS),
     (
         re.compile(r"\b(cua|computer-use)\b", re.IGNORECASE),
@@ -1213,7 +1225,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_discover.set_defaults(func=cmd_discover)
 
     p_npm = sub.add_parser("inspect-npm", help="Inspect npm registry metadata for a target DSH RC version")
-    p_npm.add_argument("--version", required=True, help="Target DSH version, e.g. 0.3.0-rc.5")
+    p_npm.add_argument("--version", required=True, help="Target DSH version, e.g. 0.4.0-rc.1")
     p_npm.add_argument(
         "--exact-dsh",
         action="store_true",
@@ -1232,8 +1244,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_diff = sub.add_parser("diff-guides", help="Diff upstream upgrade guides and plugin surfaces across tags")
     p_diff.add_argument("--source", required=True, type=Path, help="Local deepseek-harness git checkout")
-    p_diff.add_argument("--from", dest="from_tag", required=True, help="Base release tag (e.g. dsh-v0.3.0-rc.4)")
-    p_diff.add_argument("--to", dest="to_tag", required=True, help="Target release tag (e.g. dsh-v0.3.0-rc.5)")
+    p_diff.add_argument("--from", dest="from_tag", required=True, help="Base release tag (e.g. dsh-v0.3.0-rc.5)")
+    p_diff.add_argument("--to", dest="to_tag", required=True, help="Target release tag (e.g. dsh-v0.4.0-rc.1)")
     p_diff.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
     p_diff.set_defaults(func=cmd_diff_guides)
 
@@ -1243,8 +1255,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_archive.set_defaults(func=cmd_archive)
 
     p_apply = sub.add_parser("apply-versions", help="Preview or atomically update baseline.json & versions.example.json")
-    p_apply.add_argument("--tag", required=True, help="Release tag, e.g. dsh-v0.3.0-rc.5")
-    p_apply.add_argument("--version", required=True, help="Release version, e.g. 0.3.0-rc.5")
+    p_apply.add_argument("--tag", required=True, help="Release tag, e.g. dsh-v0.4.0-rc.1")
+    p_apply.add_argument("--version", required=True, help="Release version, e.g. 0.4.0-rc.1")
     p_apply.add_argument("--commit", required=True, help="Full or abbreviated git commit SHA")
     p_apply.add_argument(
         "--versions-json",

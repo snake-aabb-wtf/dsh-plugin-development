@@ -26,6 +26,7 @@
 | `0.3.0-rc.2` | [完整指南](0.3.0-rc.2/GUIDE.md) | [变更](0.3.0-rc.2/CHANGELOG.md) | 电脑操作改为内置配置，Native 根尚无 `allow` |
 | `0.3.0-rc.3` | [完整指南](0.3.0-rc.3/GUIDE.md) | [变更](0.3.0-rc.3/CHANGELOG.md) | 新增 `allow`，内置 Chat 限制工具，Bash 需要描述 |
 | `0.3.0-rc.4` | [完整指南](0.3.0-rc.4/GUIDE.md) | [变更](0.3.0-rc.4/CHANGELOG.md) | 执行和回放一次性 `bash` 时可省略 `description`，`pwsh` 仍须提供 |
+| `0.3.0-rc.5` | [完整指南](0.3.0-rc.5/GUIDE.md) | [变更](0.3.0-rc.5/CHANGELOG.md) | 一次性 `pwsh` 执行可省略说明，转后台不推断退出码。仍使用 `timer` 和 `agent/request-error` |
 
 <a id="tool-versions"></a>
 ## 选择工具调用接口
@@ -35,6 +36,9 @@
 | `0.1.x`（已收录 RC）、`0.2.0`、`0.2.1` | 单个 `ToolExecutionInput`，`arguments` 传对象，直接读取 `result.value` | `dsh-tools` 内置 Native 和 PTC，`mode` 默认 `native`。`0.1.x` 和 `0.2.0` 还支持 `both` |
 | `0.2.2` | `ToolBatchInput`，`calls` 中的 `arguments` 传 JSON 字符串，读取 `results[i].result` | `tool-executor-native` 或 `tool-executor-ptc` |
 | `0.3.0` | 同样采用批次 | `tool-registry-native` 或 `tool-registry-ptc` |
+| `0.4.0` | 保留批次与根注册表 | 移除 `dsh-agent-tool-presentation` 选择器，直接声明注册表。Node PTC 固定为严格 `scoped-repl` |
+
+从 0.3.0-rc.5 迁移到 0.4.0-rc.1 时，优先核对[迁移指南](../references/migration-0.4.md)。两个系列需要各自的运行时、依赖和配置。
 
 `0.1.2` 和 `0.1.5` 的 profile 只接受单个 patch 路径，不做 DSH 版本筛选。`patchReload: live` 监听 profile 和 home 的用户 patch，增删 bundle 后需重启。后台任务用 `JobStart.owner = exec.agent`，PTC 使用 `ctx.codeRuntime`。
 
@@ -54,11 +58,14 @@ python -c "import json, pathlib; rows=json.loads(pathlib.Path('legacy/compatibil
 | --- | --- |
 | `scaffoldVersions` | 与对应快照的 `assets/versions.example.json` 一致。范围表示声明值，实际解析版本以锁文件为准。 |
 | `tools` | Native 与 PTC 包、注册方法、`defineTool`、执行身份、guard、后台任务及调用限制。`nestedPresentationMeta` 表示嵌套 PTC 子调用是否会执行 `output.presentationMeta`，在已收录的 `0.1.x` 和 `0.2.0` 中为 `false`，从 `0.2.1` 开始为 `true`。`rootMethod: null` 表示工具服务内置调度。`toolsConfigModes` 只列 `dsh-tools` 自身的 `mode` 选项，空数组表示不使用该字段。`jobOwner` 和 `jobHandle` 描述 owner 类型及 `run` 是否接收句柄。`projectContent` 标识该投影钩子。`integratedPtcService` 表示内置调度使用的服务名，独立调度时为 `null`。`bashExecutionRequiresDescription` 和 `pwshExecutionRequiresDescription` 分别描述内置一次性 Bash 与 PowerShell 的执行校验。`pwshModelRequiresDescription` 单独记录模型侧的必填声明。 |
-| `cordis` | effect、异步释放和 `emit` 的同步错误行为。`fail-fast` 表示同步抛错会中断派发，`AggregateError` 表示派发后再汇总错误。 |
+| `tools.jobDetach` | 支持附着的前台任务转后台及 `detached` 事件。`getRegistration` 表示可独立查询作用域中的注册定义。`agentToolPresentation` 表示上游包含旧选择器包。`ptcNodeSelectableMode` 表示 Node PTC 配置能否选择执行模式，`null` 表示该版本没有此配置文件。 |
+| `agent` | `factoryStart` 表示工厂使用统一的 `start` 入口。`requestEvent` 为模型请求结束或失败事件名称。`subagentOutputSchema` 标记子代理的结构化输出参数。 |
+| `session` | `persistenceDeletion` 标记持久化接口是否声明删除能力和预留方法，具体后端能否删除仍取决于 `capabilities()`。`workspaceEnvironment` 标记工作区是否使用 `defaultEnvironmentId`。 |
+| `cordis` | `fiberTask` 表示 Fiber 暴露 `task` 和 `signal` 并在释放 effect 前等待任务。`timerService` 是 Timer 注入键，`booleanEventOptions` 标记 `on`、`once` 是否允许布尔简写。另记录 effect、异步释放和 `emit` 的同步错误行为。`fail-fast` 表示同步抛错会中断派发，`AggregateError` 表示派发后再汇总错误。 |
 | `hmr` | `package` 是热重载插件包，`bundleList` 表示能否监听 profile 的 bundle 列表。`cliPatch` 专指运行期间编辑 `--patch` 文件，所有收录版本均可在启动时读取该文件。 |
 | `plugins` | CLI 常用子命令、版本判定、平台、管理器字段及随附技能。`bundleInfoField: null` 表示没有 `updatable` 或 `update`。`bundlePlatforms` 标识加载器是否检查 bundle 平台清单。`pluginManager` 表示是否提供独立管理器，`bundlePatchArray` 表示是否支持路径数组，`skippedBundles` 表示返回对象是否有跳过清单。`versionCheck` 取值为 `none`、`peers` 或 `engines-or-peers`。未做版本检查时 `includePrerelease` 为 `null`。 |
-| `llm` | 记录错误构造和 DeepSeek 流式拒答分类。`toolHistory` 标识生成选项能否传入工具历史。`deepseekRefusal: null` 表示早期 Chat Completions 使用 `finish_reason`，没有 Messages 的 `delta.stop_reason`。 |
-| `client` | 侧栏、工作区扩展点和阻塞提问超时。`pwshOneShotFromRecordedCwd` 表示可凭结果记录的绝对工作目录识别省略说明的一次性 PowerShell。`shellPromotionWithoutExitStatus` 表示前台命令超时转后台后，终端视图不会推断退出码。`webChatAllow` 为 Web 内置 Chat 的显式允许列表，`null` 表示未发现此列表，不能据此推断工具全部可用。 |
+| `llm` | `toolMessageSourceModule` 是工具包实际合并 `MessageSourceMap` 的模块，未发现其声明时为 `null`。另记录错误构造和 DeepSeek 流式拒答分类。`toolHistory` 标识生成选项能否传入工具历史。`deepseekRefusal: null` 表示早期 Chat Completions 使用 `finish_reason`，没有 Messages 的 `delta.stop_reason`。 |
+| `client` | `workspaceHeaderAction` 标记工作区标题操作插槽。另记录侧栏、工作区扩展点和阻塞提问超时。`pwshOneShotFromRecordedCwd` 表示可凭结果记录的绝对工作目录识别省略说明的一次性 PowerShell。`shellPromotionWithoutExitStatus` 表示前台命令超时转后台后，终端视图不会推断退出码。`webChatAllow` 为 Web 内置 Chat 的显式允许列表，`null` 表示未发现此列表，不能据此推断工具全部可用。 |
 | `baseSearchProvider`、`builtInCua` | `null` 分别表示基础组合没有固定搜索提供方、该版本未采用内置 CUA 迁移机制。开关值是配置默认值，用户覆盖与平台限制仍然有效。 |
 
 矩阵描述发布源码中的接口和默认值。具体部署还需检查实际预设、插件依赖和运行时授权。查询未收录版本时应查该版发行源码。各版的实测范围见对应的 `references/sources-and-versions.md`。
